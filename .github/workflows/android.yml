@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -27,18 +27,30 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project archive
+        id: extract
+        shell: bash
         run: |
+          set -euo pipefail
           test -f AppIndexBackup-MVP.zip
+          mkdir -p extracted
           unzip -q AppIndexBackup-MVP.zip -d extracted
-          test -f extracted/AppIndexBackup/settings.gradle.kts
+          settings_file="$(find extracted -maxdepth 6 -type f \\( -name settings.gradle.kts -o -name settings.gradle \\) -print -quit)"
+          if [[ -z "$settings_file" ]]; then
+            echo "::error::No Gradle settings file was found inside AppIndexBackup-MVP.zip"
+            find extracted -maxdepth 5 -type f | sort | head -n 100
+            exit 1
+          fi
+          project_dir="$(dirname "$settings_file")"
+          echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
+          echo "Found Gradle project at: $project_dir"
 
       - name: Build debug APK
-        working-directory: extracted/AppIndexBackup
-        run: gradle assembleDebug
+        working-directory: ${{ steps.extract.outputs.project_dir }}
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AppIndexBackup-debug-apk
-          path: extracted/AppIndexBackup/app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
