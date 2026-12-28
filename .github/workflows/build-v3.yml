@@ -1,0 +1,102 @@
+name: Build AppIndexBackup AI Studio V3
+
+on:
+  push:
+    branches: [aistudio-v3-uploaded]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appindexbackup-ai-studio-v3
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build native Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout V3 branch
+        uses: actions/checkout@v4
+
+      - name: Verify uploaded source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=".github/source-archive/AppIndexBackup-AIStudio-V3.zip"
+          test -s "$archive"
+          unzip -t "$archive"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 37 platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-37"
+
+      - name: Extract the complete native project
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/appindexbackup-v3"
+          unzip -q ".github/source-archive/AppIndexBackup-AIStudio-V3.zip" -d "$RUNNER_TEMP/appindexbackup-v3"
+          test -f "$RUNNER_TEMP/appindexbackup-v3/settings.gradle.kts"
+          test -f "$RUNNER_TEMP/appindexbackup-v3/app/build.gradle.kts"
+          echo "project_dir=$RUNNER_TEMP/appindexbackup-v3" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare debug signing key required by supplied Gradle configuration
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f debug.keystore ]]; then
+            keytool -genkeypair -noprompt -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          chmod +x gradlew
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Build debug APK
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verify APK output and checksum
+        id: apk
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          test -s "$apk"
+          echo "apk_path=$PWD/$apk" >> "$GITHUB_OUTPUT"
+          sha256sum "$apk"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIndexBackup-AIStudio-V3-debug-apk
+          path: ${{ steps.apk.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 14
