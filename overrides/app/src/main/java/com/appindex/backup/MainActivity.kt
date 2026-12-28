@@ -165,7 +165,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         buildBottomNavigation()
-        if (page == "apps" || page == "home") loadApps(reset = true)
+        if (page == "apps") loadApps(reset = true)
         if (page == "home" || page == "backup") refreshSummary()
     }
 
