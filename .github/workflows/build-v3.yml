@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           sdkmanager_bin="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -x "$sdkmanager_bin"
-          "$sdkmanager_bin" --licenses </dev/null || true
+          yes | "$sdkmanager_bin" --licenses >/dev/null || true
           "$sdkmanager_bin" "platforms;android-37"
 
       - name: Extract the complete native project
