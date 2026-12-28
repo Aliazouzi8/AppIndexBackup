@@ -114,6 +114,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         screenHost = findViewById(R.id.screenHost)
         bottomNavigation = findViewById(R.id.bottomNavigation)
+        showSystemApps = getSharedPreferences("app_ui", MODE_PRIVATE).getBoolean("show_system_apps", false)
         buildAppsPage()
         buildBottomNavigation()
         showPage("home")
@@ -452,6 +453,7 @@ class MainActivity : Activity() {
             setPadding(dp(4), dp(10), dp(4), dp(10))
             setOnCheckedChangeListener { _, checked ->
                 showSystemApps = checked
+                getSharedPreferences("app_ui", MODE_PRIVATE).edit().putBoolean("show_system_apps", checked).apply()
                 activeFilter = if (checked) FILTER_ALL else FILTER_USER
                 if (currentPage == "apps") loadApps(true)
             }
@@ -697,6 +699,12 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle(app.appName)
             .setMessage(details)
+            .setNeutralButton("إدارة الصلاحيات") { _, _ ->
+                val settings = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.parse("package:" + app.packageName)
+                }
+                runCatching { startActivity(settings) }.onFailure { toast("تعذر فتح إعدادات التطبيق") }
+            }
             .setPositiveButton("إغلاق", null)
             .show()
     }
