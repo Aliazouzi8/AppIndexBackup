@@ -331,11 +331,11 @@ class MainActivity : Activity() {
 
     private fun buildAppsPage(): View {
         val root = pageColumn()
-        root.addView(heading("التطبيقات", "ابحث في الفهرس وافتح تفاصيل أي تطبيق."), matchWrap())
+        root.addView(heading("فهرس التطبيقات", "استعرض التطبيقات وابحث عنها وافتح تفاصيل كل تطبيق."), matchWrap())
         val search = EditText(this).apply {
             textSize = 13f
             setSingleLine(true)
-            hint = "ابحث باسم التطبيق أو اسم الحزمة"
+            hint = "اسم التطبيق أو اسم الحزمة..."
             setTextColor(COLOR_TEXT)
             setHintTextColor(COLOR_HINT)
             setPadding(dp(14), dp(10), dp(14), dp(10))
