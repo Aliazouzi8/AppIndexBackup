@@ -88,6 +88,26 @@ jobs:
             exit 1
           fi
 
+          # Minimal Kotlin compatibility fix for Android EditText.
+          main_activity="$project_dir/app/src/main/java/com/appindex/backup/MainActivity.kt"
+          if [[ -f "$main_activity" ]] && grep -qE '^[[:space:]]*singleLine = true
+          echo "Found Android Gradle project at: $project_dir"
+
+      - name: Build debug APK
+        working-directory: ${{ steps.extract.outputs.project_dir }}
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIndexBackup-debug-apk
+          path: ${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+ "$main_activity"; then
+            sed -i -E 's/^([[:space:]]*)singleLine = true$/\1setSingleLine(true)/' "$main_activity"
+            echo "Applied EditText single-line setter fix to extracted MainActivity.kt"
+          fi
+
           echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
           echo "Found Android Gradle project at: $project_dir"
 
