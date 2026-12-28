@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           target="app/src/main/java/com/example/ui/screens/BackupScreen.kt"
-          grep -q 'Modifier.testTag' "$target"
+          grep -q '\\.testTag' "$target"
           if ! grep -q '^import androidx.compose.ui.platform.testTag$' "$target"; then
             sed -i '/^import androidx.compose.ui.platform.LocalDensity$/a import androidx.compose.ui.platform.testTag' "$target"
           fi
