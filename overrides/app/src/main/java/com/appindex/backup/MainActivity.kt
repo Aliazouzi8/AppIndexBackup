@@ -370,21 +370,6 @@ class MainActivity : Activity() {
         footerText = textView(" ", 10f, COLOR_MUTED)
         footerText.gravity = Gravity.CENTER
         root.addView(footerText, matchWrap())
-        statusText = textView("الفهرس المحلي جاهز.", 10f, COLOR_MUTED)
-        root.addView(statusText, matchWrap())
-        val dock = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(6), dp(6), dp(6), dp(6))
-            background = rounded(Color.WHITE, dp(16))
-        }
-        scanButton = actionButton("فحص الآن", COLOR_PRIMARY, Color.WHITE) { scanNow() }
-        importButton = actionButton("استيراد", COLOR_SOFT, COLOR_TEXT) { chooseImportFile() }
-        exportButton = actionButton("تصدير", COLOR_SOFT, COLOR_TEXT) { chooseExportFile() }
-        dock.addView(scanButton, LinearLayout.LayoutParams(0, dp(44), 1.2f).apply { marginStart = dp(5) })
-        dock.addView(importButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(5) })
-        dock.addView(exportButton, LinearLayout.LayoutParams(0, dp(44), 1f))
-        root.addView(dock, LinearMatchWrap().apply { topMargin = dp(7) })
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
