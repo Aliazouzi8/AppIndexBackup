@@ -125,9 +125,9 @@ class MainActivity : Activity() {
         val items = listOf(
             Triple("home", "⌂", "الرئيسية"),
             Triple("apps", "▦", "التطبيقات"),
-            Triple("sources", "↗", "المصادر"),
-            Triple("backup", "▣", "النسخ"),
-            Triple("settings", "⚙", "الإعدادات")
+            Triple("analyze", "↗", "تحليل رابط"),
+            Triple("sources", "⌁", "المصادر"),
+            Triple("settings", "⚙", "المزيد")
         )
         items.forEach { (page, symbol, label) ->
             val item = LinearLayout(this).apply {
@@ -206,7 +206,6 @@ class MainActivity : Activity() {
         currentQuery = ""
         val content = pageColumn()
         val scroll = ScrollView(this).apply { isFillViewport = true }
-        content.addView(heading("لوحة التحكم", "نظرة سريعة على فهرس التطبيقات ومصادرها."), matchWrap())
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(17))
@@ -1099,34 +1098,105 @@ class MainActivity : Activity() {
     private fun showAppDetails(app: AppRecord) {
         val favorite = database.isFavorite(app.packageName)
         val source = app.source.takeIf { it.isNotBlank() && it != "local" && it != "lcapps" } ?: "غير معروف"
-        val details = buildString {
-            append("اسم الحزمة: ").append(app.packageName)
-            append("\nالإصدار: ").append(app.versionName.ifBlank { "غير معروف" })
-            append(" (").append(app.versionCode.ifBlank { "—" }).append(")")
-            append("\nالنوع: ").append(if (app.isSystemApp) "تطبيق نظام" else "تطبيق مستخدم")
-            append("\nالحالة: ").append(if (app.isPresent) "مثبت على الجهاز" else "محفوظ في الفهرس فقط")
-            append("\nالمصدر: ").append(source)
-            append("\nأول ظهور: ").append(formatDate(app.firstSeenAt))
-            append("\nآخر تحديث: ").append(formatDate(app.lastUpdatedAt))
-            append("\n\nيحفظ التطبيق المعلومات والأيقونة فقط، ولا يحفظ ملف APK.")
+        val dialog = android.app.Dialog(this)
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(12), dp(18), dp(22))
+            background = GradientDrawable().apply {
+                setColor(COLOR_BACKGROUND)
+                cornerRadii = floatArrayOf(dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(),
+                    0f, 0f, 0f, 0f)
+            }
         }
-        AlertDialog.Builder(this)
-            .setTitle(app.appName)
-            .setMessage(details)
-            .setNeutralButton(if (favorite) "إزالة من المفضلة" else "إضافة للمفضلة") { _, _ ->
-                queryExecutor.execute {
-                    database.setFavorite(app.packageName, !favorite)
-                    favoritePackageNames = database.favoritePackages()
-                    mainHandler.post {
-                        refreshSummary()
-                        if (currentPage == "apps" || currentPage == "home") loadApps(true)
-                        toast(if (favorite) "تمت الإزالة من المفضلة" else "أضيف التطبيق إلى المفضلة")
-                    }
+        val handle = View(this).apply { background = rounded(0xFFD5DFDB.toInt(), dp(5)) }
+        sheet.addView(handle, LinearLayout.LayoutParams(dp(42), dp(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(15)
+        })
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val icon = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            background = rounded(COLOR_TINT, dp(16))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+        }
+        header.addView(icon, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(12) })
+        bindIcon(icon, app)
+        val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleBox.addView(textView(app.appName, 17f, COLOR_TEXT, true), matchWrap())
+        titleBox.addView(textView(if (app.isPresent) "مثبت على الجهاز" else "محفوظ في الفهرس", 10f, COLOR_MUTED),
+            LinearMatchWrap().apply { topMargin = dp(4) })
+        header.addView(titleBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        sheet.addView(header, matchWrap())
+        val packageText = textView(app.packageName, 10f, COLOR_MUTED)
+        packageText.textDirection = View.TEXT_DIRECTION_LTR
+        packageText.setPadding(dp(3), dp(10), dp(3), dp(10))
+        sheet.addView(packageText, matchWrap())
+
+        val grid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(5), dp(2), dp(5))
+        }
+        fun detailCell(caption: String, value: String): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(Color.WHITE, dp(13))
+            addView(textView(caption, 9f, COLOR_MUTED), matchWrap())
+            addView(textView(value, 11f, COLOR_TEXT, true), LinearMatchWrap().apply { topMargin = dp(5) })
+        }
+        val firstRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        firstRow.addView(detailCell("الإصدار", app.versionName.ifBlank { "غير معروف" }),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) })
+        firstRow.addView(detailCell("النوع", if (app.isSystemApp) "تطبيق نظام" else "تطبيق مستخدم"),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        grid.addView(firstRow, matchWrap())
+        val secondRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        secondRow.addView(detailCell("المصدر", source),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) })
+        secondRow.addView(detailCell("آخر تحديث", formatDate(app.lastUpdatedAt)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        grid.addView(secondRow, LinearMatchWrap().apply { topMargin = dp(6) })
+        sheet.addView(grid, matchWrap())
+        sheet.addView(textView("تُحفظ معلومات التطبيق وأيقونته فقط، ولا يتم حفظ ملف APK.", 10f, COLOR_MUTED),
+            LinearMatchWrap().apply { topMargin = dp(8); bottomMargin = dp(9) })
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val favoriteButton = actionButton(if (favorite) "★ إزالة" else "☆ مفضلة", COLOR_SOFT, COLOR_PRIMARY) {
+            queryExecutor.execute {
+                database.setFavorite(app.packageName, !favorite)
+                favoritePackageNames = database.favoritePackages()
+                mainHandler.post {
+                    refreshSummary()
+                    if (currentPage == "apps" || currentPage == "home") loadApps(true)
+                    dialog.dismiss()
+                    toast(if (favorite) "تمت الإزالة من المفضلة" else "أضيف التطبيق إلى المفضلة")
                 }
             }
-            .setNegativeButton("الصلاحيات") { _, _ -> showAppPermissions(app) }
-            .setPositiveButton("إدارة الصلاحيات") { _, _ -> openAppSystemSettings(app.packageName) }
-            .show()
+        }
+        val permissionsButton = actionButton("الصلاحيات", COLOR_SOFT, COLOR_PRIMARY) {
+            dialog.dismiss()
+            showAppPermissions(app)
+        }
+        val settingsButton = actionButton("إدارة", COLOR_PRIMARY, Color.WHITE) {
+            dialog.dismiss()
+            openAppSystemSettings(app.packageName)
+        }
+        listOf(favoriteButton, permissionsButton, settingsButton).forEachIndexed { index, button ->
+            actions.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                if (index < 2) marginStart = dp(6)
+            })
+        }
+        sheet.addView(actions, LinearMatchWrap().apply { topMargin = dp(6) })
+        dialog.setContentView(sheet)
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.window?.setGravity(Gravity.BOTTOM)
+        dialog.show()
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     private fun openAppSystemSettings(packageName: String) {
