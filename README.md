@@ -1,21 +1,22 @@
-# AppIndexBackup
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-Android app for backing up an inventory of installed applications.
+# Run and deploy your AI Studio app
 
-## Scope
+This contains everything you need to run your app locally.
 
-- Stores application metadata and icons only.
-- Does not back up APK files.
-- Uses package name as the unique application key.
-- Supports importing and exporting LibChecker-compatible `.lcapps` archives.
-- Includes periodic and on-open inventory scans.
+View your app in AI Studio: https://ai.studio/apps/8eb04957-0cfe-4d48-a0e6-3957842e8640
 
-## Build
+## Run Locally
 
-The GitHub Actions workflow builds a debug APK when the project archive is present at the repository root.
+**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
 
-Upload the supplied `AppIndexBackup-MVP.zip` file to the root of this repository using **Add file → Upload files**. Keep the filename unchanged. The workflow will then extract the project, build it with JDK 17 and Gradle 8.9, and publish the APK as an Actions artifact.
 
-## Current status
-
-This is an MVP preparation snapshot. It has not yet been verified by a successful Android Gradle build or device installation. The first GitHub Actions run is the next validation step.
+1. Open Android Studio
+2. Select **Open** and choose the directory containing this project
+3. Allow Android Studio to fix any incompatibilities as it imports the project.
+4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
+5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
+6. Run the app on an emulator or physical device
+7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.

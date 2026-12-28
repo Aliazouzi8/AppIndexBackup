@@ -1,0 +1,6 @@
+{
+  "name": "AppIndexBackup",
+  "description": "Android application to maintain a local inventory of installed applications and create portable backups of metadata and icons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

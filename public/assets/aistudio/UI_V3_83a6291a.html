@@ -1,0 +1,2369 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1211">
+<meta name="color-scheme" content="dark">
+<title>AppIndex — فهرس التطبيقات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a1211;--surface:#111e1c;--surface-2:#162725;--surface-3:#1b302d;
+  --ink:#eaf6f2;--muted:#8aa39d;--line:#1e3531;
+  --accent:#3ee6a8;--accent-2:#1fb98a;--accent-soft:rgba(62,230,168,.12);
+  --gold:#e8b86a;--gold-soft:rgba(232,184,106,.13);--danger:#ff7a7a;
+  --shadow:0 18px 44px rgba(0,0,0,.45);
+  --font:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;min-height:100dvh;overflow-x:hidden}
+body.locked{overflow:hidden}
+.bg-decor{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(700px 460px at 88% -8%, rgba(62,230,168,.14), transparent 62%),
+    radial-gradient(560px 460px at -12% 28%, rgba(96,124,255,.10), transparent 62%),
+    radial-gradient(500px 380px at 50% 110%, rgba(232,184,106,.06), transparent 65%),
+    #0a1211;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{max-width:520px;margin:0 auto;padding:20px 18px 140px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 22px;gap:8px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+  width:50px;height:50px;border-radius:17px;
+  background:linear-gradient(140deg,#3ee6a8,#1b8f72 55%,#0f5c4c);
+  color:#05201a;display:grid;place-items:center;
+  box-shadow:0 10px 26px rgba(62,230,168,.28), inset 0 1px 0 rgba(255,255,255,.35);flex:none;
+}
+.logo svg{width:26px;height:26px}
+.brand h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.2px}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:11.5px}
+.top-right{display:flex;align-items:center;gap:8px}
+.avatar{
+  border:1px solid rgba(62,230,168,.25);color:var(--accent);
+  background:var(--accent-soft);padding:7px 13px;border-radius:30px;
+  font-size:11.5px;font-weight:600;white-space:nowrap;
+}
+.sync-indicator{
+  display:none;align-items:center;gap:5px;
+  font-size:10.5px;color:var(--gold);font-weight:600;
+  padding:5px 9px;border-radius:20px;
+  background:var(--gold-soft);border:1px solid rgba(232,184,106,.2);
+  white-space:nowrap;
+}
+.sync-indicator.show{display:inline-flex}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 1.2s infinite}
+
+.page{display:none}
+.page.active{display:block;animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.hero{
+  position:relative;overflow:hidden;border-radius:26px;padding:20px 20px 18px;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(62,230,168,.30), transparent 55%),
+    radial-gradient(circle at 95% 100%, rgba(96,124,255,.18), transparent 55%),
+    linear-gradient(135deg,#0f3b34,#14584c 58%,#0c2f2a);
+  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.08);
+  border:1px solid rgba(62,230,168,.14);
+}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 22px);
+  mask-image:linear-gradient(to bottom, rgba(0,0,0,.9), transparent 80%);
+}
+.hero-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.eyebrow{font-size:10.5px;letter-spacing:.06em;color:#9fd8cb;font-weight:600}
+.hero-head h2{margin:5px 0 0;font-size:19px;font-weight:800;color:#fff}
+.pill{
+  font-size:10.5px;font-weight:600;color:#d9fff4;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);
+  padding:5px 10px;border-radius:20px;white-space:nowrap;backdrop-filter:blur(6px);
+}
+.stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px}
+.stat{text-align:center;border-left:1px solid rgba(255,255,255,.14);padding:2px 4px}
+.stat:last-child{border-left:0}
+.stat strong{display:block;font-size:26px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
+.stat span{display:block;color:#a9d6cb;font-size:10.5px;margin-top:6px}
+.hero-foot{
+  position:relative;z-index:1;display:flex;align-items:center;gap:7px;
+  margin-top:18px;padding-top:13px;border-top:1px solid rgba(255,255,255,.10);
+  color:#9fd8cb;font-size:11px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(62,230,168,.18);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(62,230,168,0)}}
+
+.search{
+  position:relative;height:52px;margin-top:18px;background:var(--surface);
+  border:1px solid var(--line);border-radius:17px;display:flex;align-items:center;gap:10px;padding:0 15px;
+  transition:border-color .2s, box-shadow .2s, background .2s;
+}
+.search:focus-within{border-color:rgba(62,230,168,.55);box-shadow:0 0 0 4px rgba(62,230,168,.10);background:var(--surface-2)}
+.search svg{width:19px;height:19px;color:var(--muted);flex:none}
+.search input{border:0;outline:0;flex:1;min-width:0;background:transparent;color:var(--ink);font-size:13.5px}
+.search input::placeholder{color:#6b817c}
+.clear-btn{
+  width:26px;height:26px;border-radius:50%;background:var(--surface-3);color:var(--muted);
+  display:grid;place-items:center;font-size:15px;flex:none;transition:background .2s,color .2s;
+}
+.clear-btn:hover{background:#24403b;color:var(--ink)}
+
+.filters{display:flex;gap:8px;overflow:auto;padding:14px 2px 4px;scrollbar-width:none;-ms-overflow-style:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{
+  white-space:nowrap;padding:8px 15px;border-radius:30px;background:var(--surface);
+  border:1px solid var(--line);color:#9bb0ab;font-size:11.5px;font-weight:600;transition:.2s;
+}
+.chip:hover{border-color:#2b4a44;color:var(--ink)}
+.chip.active{
+  background:linear-gradient(135deg,#3ee6a8,#1fb98a);border-color:transparent;color:#062019;
+  box-shadow:0 8px 18px rgba(62,230,168,.22);
+}
+
+.list-head{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin:20px 2px 11px;gap:8px;
+}
+.list-head-info h2{font-size:17px;margin:0;font-weight:800}
+.list-head-info .count{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+.list-head-actions{display:flex;gap:6px;align-items:center;flex:none}
+.sort-select{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:7px 10px;font-size:11px;color:var(--ink);
+  cursor:pointer;transition:border-color .2s;
+}
+.sort-select:hover{border-color:#2b4a44}
+.icon-btn{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--line);
+  color:var(--muted);display:grid;place-items:center;
+  transition:all .2s;
+}
+.icon-btn:hover{color:var(--accent);border-color:rgba(62,230,168,.3)}
+.icon-btn.active{color:var(--accent);background:var(--accent-soft);border-color:rgba(62,230,168,.3)}
+.icon-btn svg{width:16px;height:16px}
+
+.apps{display:grid;gap:9px}
+.app-row{
+  width:100%;display:flex;align-items:center;gap:12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:19px;padding:12px 13px;text-align:right;color:inherit;
+  transition:transform .18s, border-color .2s, background .2s;
+}
+.app-row:hover{background:var(--surface-2);border-color:#28443f;transform:translateY(-1px)}
+.app-row:active{transform:scale(.985)}
+.app-row.selected{background:var(--accent-soft);border-color:rgba(62,230,168,.35)}
+.select-checkbox{
+  width:22px;height:22px;border-radius:7px;flex:none;
+  border:1.5px solid var(--line);background:var(--surface-2);
+  display:grid;place-items:center;font-size:12px;color:transparent;
+  transition:all .2s;
+}
+.select-checkbox.checked{
+  background:linear-gradient(135deg,#3ee6a8,#1fb98a);
+  border-color:transparent;color:#05201a;font-weight:800;
+}
+.app-icon{
+  width:46px;height:46px;border-radius:15px;flex:none;display:grid;place-items:center;
+  font-size:20px;font-weight:800;color:var(--accent);
+  background:linear-gradient(140deg,#1c4d43,#12332b);
+  border:1px solid rgba(62,230,168,.16);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.app-icon.blue{background:linear-gradient(140deg,#24406e,#1a2c4f);color:#9db8ff;border-color:rgba(157,184,255,.18)}
+.app-icon.orange{background:linear-gradient(140deg,#5a3f1c,#3a2810);color:#f3c27a;border-color:rgba(243,194,122,.18)}
+.app-info{min-width:0;flex:1}
+.app-info b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.package{
+  font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  direction:ltr;text-align:right;margin-top:3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.meta{font-size:10px;color:#6b817c;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{
+  font-size:10px;font-weight:600;padding:5px 9px;border-radius:10px;white-space:nowrap;
+  color:var(--accent);background:var(--accent-soft);border:1px solid rgba(62,230,168,.15);
+}
+.tag.saved{color:var(--gold);background:var(--gold-soft);border-color:rgba(232,184,106,.18)}
+.arrow{color:#58706b;font-size:18px;flex:none;transition:transform .2s}
+.app-row:hover .arrow{transform:translateX(-3px)}
+
+.empty{
+  padding:32px 20px;text-align:center;color:var(--muted);
+  background:var(--surface);border:1px dashed var(--line);
+  border-radius:18px;font-size:12.5px;
+  display:grid;gap:12px;justify-items:center;
+}
+.empty p{margin:0}
+
+.skeleton{
+  background:linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px;
+}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton-card{pointer-events:none}
+
+.section-title{font-size:20px;margin:8px 2px 4px;font-weight:800}
+.sub{color:var(--muted);font-size:12px;margin:0 2px 18px;line-height:1.8}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:19px;padding:16px;margin-bottom:12px}
+.panel h3{font-size:14.5px;margin:0 0 7px;font-weight:700}
+.panel p{font-size:12px;color:var(--muted);line-height:1.85;margin:0}
+
+.primary{
+  background:linear-gradient(135deg,#3ee6a8,#1fb98a);color:#05201a;border-radius:14px;
+  padding:13px 16px;font-weight:700;font-size:13px;
+  box-shadow:0 10px 22px rgba(62,230,168,.22);
+  transition:transform .18s, box-shadow .2s, filter .2s;
+}
+.primary:hover{filter:brightness(1.05);box-shadow:0 12px 26px rgba(62,230,168,.30)}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+.secondary{
+  background:var(--accent-soft);color:var(--accent);
+  border:1px solid rgba(62,230,168,.18);border-radius:14px;
+  padding:12px 15px;font-weight:600;font-size:12.5px;
+  transition:background .2s,border-color .2s;
+}
+.secondary:hover{background:rgba(62,230,168,.18);border-color:rgba(62,230,168,.32)}
+.secondary.danger{color:var(--danger);background:rgba(255,122,122,.08);border-color:rgba(255,122,122,.2)}
+.secondary.danger:hover{background:rgba(255,122,122,.14)}
+.wide{width:100%;margin-top:12px}
+
+.backup-card{
+  background:radial-gradient(circle at 50% 0%, rgba(62,230,168,.12), transparent 60%), var(--surface);
+  border:1px solid var(--line);border-radius:22px;padding:22px 18px;text-align:center;margin-bottom:12px;
+}
+.ring{position:relative;width:132px;height:132px;margin:4px auto 14px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--surface-3);stroke-width:9}
+.ring-fg{fill:none;stroke:url(#ringGrad);stroke-width:9;stroke-linecap:round;stroke-dasharray:314;stroke-dashoffset:314;transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)}
+.ring-label{position:absolute;inset:0;display:grid;place-content:center;gap:2px}
+.ring-label b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.ring-label small{font-size:10px;color:var(--muted)}
+.backup-card h3{font-size:15px;margin:0 0 6px;font-weight:700}
+.backup-card p{font-size:12px;color:var(--muted);line-height:1.85;margin:0}
+
+.backup-steps{
+  display:none;text-align:right;margin:14px 0 0;
+  background:var(--surface-2);border-radius:13px;padding:4px 14px;
+  border:1px solid var(--line);
+}
+.backup-steps.show{display:block}
+.step{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 0;border-bottom:1px solid var(--line);
+  font-size:11.5px;color:var(--muted);
+}
+.step:last-child{border-bottom:0}
+.step-dot{
+  width:16px;height:16px;border-radius:50%;flex:none;
+  border:2px solid var(--line);background:transparent;
+  display:grid;place-items:center;font-size:10px;color:transparent;
+  transition:all .2s;
+}
+.step.active .step-dot{
+  border-color:var(--accent);border-top-color:transparent;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.step.active .step-label{color:var(--ink)}
+.step.done .step-dot{background:var(--accent);border-color:var(--accent);color:#05201a;animation:none}
+.step.done .step-dot::before{content:"✓";font-weight:800}
+.step.done .step-label{color:var(--accent);font-weight:600}
+.step-label{transition:color .2s}
+
+.whats-saved{
+  display:grid;gap:6px;margin-top:12px;padding:12px;
+  background:var(--surface-2);border-radius:12px;border:1px solid var(--line);
+  text-align:right;
+}
+.whats-saved-title{font-size:10.5px;color:var(--muted);font-weight:600;margin-bottom:2px;letter-spacing:.02em}
+.whats-saved-item{display:flex;align-items:center;gap:8px;font-size:11.5px}
+.whats-saved-item.included{color:var(--ink)}
+.whats-saved-item.excluded{color:var(--muted)}
+.whats-saved-item .ws-icon{
+  width:16px;height:16px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:9px;font-weight:800;
+}
+.whats-saved-item.included .ws-icon{background:var(--accent-soft);color:var(--accent)}
+.whats-saved-item.excluded .ws-icon{background:rgba(255,122,122,.08);color:var(--danger)}
+
+.perm-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 0;border-bottom:1px solid var(--line);
+}
+.perm-row:last-child{border-bottom:0;padding-bottom:0}
+.perm-row:first-child{padding-top:0}
+.perm-info{min-width:0;flex:1}
+.perm-info b{
+  font-size:11.5px;font-weight:600;color:var(--ink);display:block;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  direction:ltr;text-align:right;
+}
+.perm-info small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+.perm-switch{
+  position:relative;width:42px;height:24px;border-radius:16px;
+  background:var(--surface-3);border:1px solid var(--line);
+  transition:background .25s,border-color .25s;flex:none;
+}
+.perm-switch::after{
+  content:"";position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;
+  background:#8aa39d;transition:transform .25s cubic-bezier(.22,1,.36,1), background .25s;
+}
+.perm-switch[aria-checked="true"]{background:linear-gradient(135deg,#3ee6a8,#1fb98a);border-color:transparent}
+.perm-switch[aria-checked="true"]::after{transform:translateX(-18px);background:#05201a}
+
+.source-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.source-row:last-child{border-bottom:0;padding-bottom:0}
+.source-row:first-child{padding-top:0}
+.source-main{display:flex;align-items:center;gap:11px;min-width:0}
+.source-icon{
+  width:40px;height:40px;border-radius:13px;flex:none;display:grid;place-items:center;
+  font-weight:800;font-size:16px;background:linear-gradient(140deg,#1c4d43,#12332b);
+  color:var(--accent);border:1px solid rgba(62,230,168,.16);
+}
+.source-row b{font-size:13.5px;font-weight:700;display:block}
+.source-row small{
+  display:block;color:var(--muted);font-size:10.5px;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;
+  direction:ltr;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.switch{
+  position:relative;width:50px;height:29px;border-radius:20px;background:var(--surface-3);
+  border:1px solid var(--line);transition:background .25s,border-color .25s;flex:none;
+}
+.switch::after{
+  content:"";position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;
+  background:#8aa39d;transition:transform .25s cubic-bezier(.22,1,.36,1), background .25s;
+}
+.switch[aria-checked="true"]{background:linear-gradient(135deg,#3ee6a8,#1fb98a);border-color:transparent}
+.switch[aria-checked="true"]::after{transform:translateX(-21px);background:#05201a}
+
+.auto-status{
+  background:var(--surface-2);border-radius:13px;padding:4px 14px;
+  margin:12px 0;border:1px solid var(--line);
+}
+.auto-status-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--line);gap:8px;
+}
+.auto-status-row:last-child{border-bottom:0}
+.auto-status-row span{font-size:11.5px;color:var(--muted)}
+.auto-status-row b{font-size:12px;font-weight:700;color:var(--ink)}
+.drive-auth{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;background:var(--surface-2);border-radius:12px;
+  border:1px solid var(--line);margin:8px 0;
+}
+.drive-auth b{font-size:12px;font-weight:700;display:block}
+.drive-auth small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.history-row{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:11px 0;border-bottom:1px solid var(--line);
+}
+.history-row:last-child{border-bottom:0}
+.history-row b{font-size:12.5px;display:block;color:var(--ink);font-weight:700}
+.history-row small{font-size:10.5px;color:var(--muted);display:block;margin-top:2px}
+.history-row > small{font-size:10.5px;color:var(--muted);white-space:nowrap;flex:none}
+.history-row:first-child{padding-top:0}
+
+.rule-row{
+  display:grid;grid-template-columns:1fr auto;gap:8px;
+  padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;
+}
+.rule-row:last-child{border-bottom:0}
+.rule-row code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;
+  color:var(--accent);word-break:break-all;background:var(--surface-2);
+  padding:3px 6px;border-radius:6px;
+}
+.rule-row span{font-weight:600;font-size:11px;color:var(--ink)}
+.rule-row small{grid-column:1/-1;font-size:10px;color:var(--muted)}
+
+/* === FAB === */
+.fab{
+  position:fixed;bottom:100px;right:20px;
+  width:56px;height:56px;border-radius:50%;
+  background:linear-gradient(135deg,#3ee6a8,#1fb98a);
+  color:#05201a;display:grid;place-items:center;
+  box-shadow:0 12px 28px rgba(62,230,168,.35);
+  z-index:5;transition:transform .2s, box-shadow .2s;
+}
+.fab:hover{transform:scale(1.05);box-shadow:0 14px 32px rgba(62,230,168,.45)}
+.fab:active{transform:scale(.95)}
+.fab svg{width:24px;height:24px}
+.fab.hidden{display:none}
+
+/* === Bulk === */
+.bulk-bar{
+  position:fixed;bottom:14px;left:16px;right:16px;max-width:488px;margin:0 auto;
+  background:rgba(17,30,28,.92);backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid rgba(62,230,168,.25);border-radius:20px;
+  padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+  z-index:8;box-shadow:0 16px 40px rgba(0,0,0,.55);
+  animation:up .22s cubic-bezier(.22,1,.36,1);
+}
+.bulk-bar.show{display:flex}
+.bulk-count{
+  font-size:12px;font-weight:700;color:var(--accent);
+  padding:6px 12px;border-radius:12px;
+  background:var(--accent-soft);border:1px solid rgba(62,230,168,.2);
+  white-space:nowrap;
+}
+.bulk-actions{display:flex;gap:6px}
+.bulk-btn{
+  padding:8px 12px;font-size:11px;font-weight:600;border-radius:11px;
+  background:var(--accent-soft);color:var(--accent);
+  border:1px solid rgba(62,230,168,.18);
+  transition:background .2s;white-space:nowrap;
+}
+.bulk-btn:hover{background:rgba(62,230,168,.22)}
+.bulk-btn.danger{color:var(--danger);background:rgba(255,122,122,.08);border-color:rgba(255,122,122,.2)}
+.bulk-btn.danger:hover{background:rgba(255,122,122,.15)}
+.bulk-btn.ghost{color:var(--muted);background:transparent;border-color:var(--line)}
+.bulk-btn.ghost:hover{background:var(--surface-2);color:var(--ink)}
+
+/* === Bottom nav === */
+.bottom{
+  position:fixed;bottom:14px;left:16px;right:16px;max-width:488px;margin:0 auto;
+  background:rgba(17,30,28,.86);backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid rgba(62,230,168,.12);border-radius:26px;padding:8px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:6;
+  box-shadow:0 16px 40px rgba(0,0,0,.55);
+  padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  transition:opacity .2s, transform .2s;
+}
+.bottom.hidden{opacity:0;pointer-events:none;transform:translateY(20px)}
+.nav{color:#7d9690;border-radius:19px;padding:8px 4px 7px;font-size:10px;font-weight:600;display:grid;gap:4px;justify-items:center;transition:color .2s, background .2s, transform .18s}
+.nav svg{width:20px;height:20px}
+.nav:hover{color:#b9d3cd}
+.nav:active{transform:scale(.96)}
+.nav.active{color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px rgba(62,230,168,.14)}
+
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(5,14,12,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:20;
+  align-items:flex-end;justify-content:center;
+}
+.overlay.show{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:min(520px,100%);max-height:90dvh;overflow:auto;
+  background:linear-gradient(180deg,#12211f,#0e1917);
+  border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;
+  padding:10px 18px calc(24px + env(safe-area-inset-bottom));
+  animation:up .28s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 -20px 50px rgba(0,0,0,.55);
+}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grabber{width:42px;height:4px;border-radius:4px;background:#2b4540;margin:2px auto 16px}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sheet-top h2{font-size:18px;margin:0;font-weight:800}
+.close{
+  width:34px;height:34px;border-radius:50%;background:var(--surface-3);color:#9bb0ab;
+  font-size:19px;display:grid;place-items:center;transition:background .2s,color .2s,transform .18s;
+}
+.close:hover{background:#26423d;color:var(--ink)}
+.close:active{transform:scale(.92)}
+
+#detailContent > *{animation:staggerIn .3s ease both}
+#detailContent > *:nth-child(1){animation-delay:0s}
+#detailContent > *:nth-child(2){animation-delay:.04s}
+#detailContent > *:nth-child(3){animation-delay:.08s}
+#detailContent > *:nth-child(4){animation-delay:.12s}
+#detailContent > *:nth-child(5){animation-delay:.16s}
+#detailContent > *:nth-child(6){animation-delay:.20s}
+#detailContent > *:nth-child(7){animation-delay:.24s}
+#detailContent > *:nth-child(8){animation-delay:.28s}
+@keyframes staggerIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.detail-icon{
+  width:64px;height:64px;border-radius:20px;
+  background:linear-gradient(140deg,#1c4d43,#12332b);
+  border:1px solid rgba(62,230,168,.16);
+  display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--accent);
+  margin-bottom:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.detail-name{font-size:19px;font-weight:800}
+.detail-package{
+  direction:ltr;text-align:right;color:var(--muted);font-size:11px;
+  margin:4px 0 18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-cell{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px}
+.detail-cell small{display:block;color:var(--muted);font-size:10px}
+.detail-cell b{font-size:12.5px;display:block;margin-top:4px;font-weight:700}
+
+.link-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.link-box.empty-link{border-style:dashed}
+.link-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px}
+.link-label{font-size:11.5px;color:#9bb0ab;font-weight:600}
+.auto-badge{font-size:9.5px;padding:3px 8px;border-radius:8px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(62,230,168,.15);white-space:nowrap}
+.auto-badge.mini{font-size:8.5px;padding:2px 6px}
+.manual-badge{font-size:9.5px;padding:3px 8px;border-radius:8px;font-weight:600;color:var(--gold);background:var(--gold-soft);border:1px solid rgba(232,184,106,.18);white-space:nowrap}
+.link-url{
+  font-size:11px;color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:9px 11px;background:var(--surface-2);border-radius:10px;margin-bottom:10px;
+  word-break:break-all;border:1px solid var(--line);direction:ltr;text-align:left;line-height:1.5;
+}
+.link-actions{display:flex;gap:6px}
+.mini-btn{
+  flex:1;padding:9px 10px;font-size:11px;font-weight:600;border-radius:11px;
+  background:var(--accent-soft);color:var(--accent);
+  border:1px solid rgba(62,230,168,.15);transition:background .2s, border-color .2s;
+}
+.mini-btn:hover{background:rgba(62,230,168,.20);border-color:rgba(62,230,168,.30)}
+.mini-btn.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
+.mini-btn.ghost:hover{background:var(--surface-2);color:var(--ink);border-color:#28443f}
+.mini-btn.danger{color:var(--danger);background:rgba(255,122,122,.08);border-color:rgba(255,122,122,.2)}
+.mini-btn.connected{background:linear-gradient(135deg,#3ee6a8,#1fb98a);color:#05201a;border-color:transparent;flex:none;width:auto;padding:8px 14px}
+
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{font-size:11.5px;color:#9bb0ab;font-weight:600}
+.field input,.field select{
+  border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--surface);
+  outline-color:var(--accent);color:var(--ink);font-size:13px;
+  transition:border-color .2s, box-shadow .2s;
+}
+.field input:focus,.field select:focus{border-color:rgba(62,230,168,.55);box-shadow:0 0 0 4px rgba(62,230,168,.10)}
+.field input::placeholder{color:#5f7671}
+.field input[readonly]{background:var(--surface-2);color:var(--muted);cursor:default}
+.field small{font-size:10.5px;color:var(--muted)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.preview-box{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:14px;overflow:auto;max-height:55vh;
+}
+.preview-box pre{
+  margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:11px;color:var(--ink);line-height:1.7;
+  white-space:pre;direction:ltr;text-align:left;
+}
+.preview-meta{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:10px;font-size:11px;color:var(--muted);
+}
+
+/* === TABS لإضافة تطبيق === */
+.add-tabs{
+  display:flex;gap:4px;padding:4px;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:14px;margin-bottom:16px;overflow:auto;
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.add-tabs::-webkit-scrollbar{display:none}
+.add-tab{
+  flex:1;min-width:max-content;padding:9px 12px;font-size:11.5px;font-weight:600;
+  border-radius:10px;color:var(--muted);white-space:nowrap;
+  transition:all .2s;display:flex;align-items:center;gap:5px;justify-content:center;
+}
+.add-tab:hover{color:var(--ink)}
+.add-tab.active{
+  background:var(--accent-soft);color:var(--accent);
+  box-shadow:inset 0 0 0 1px rgba(62,230,168,.14);
+}
+.add-tab-panel{display:none}
+.add-tab-panel.active{display:block;animation:fadeUp .25s ease both}
+
+.catalog-item{
+  display:flex;align-items:center;gap:11px;
+  padding:11px 12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:13px;
+  width:100%;text-align:right;color:inherit;
+  margin-bottom:6px;cursor:pointer;transition:all .2s;
+}
+.catalog-item:hover{background:var(--surface-2);border-color:#28443f;transform:translateY(-1px)}
+.catalog-item:active{transform:scale(.985)}
+.catalog-item.added{opacity:.55;cursor:not-allowed;pointer-events:none}
+.catalog-item .app-icon{width:40px;height:40px;border-radius:13px;font-size:17px}
+.catalog-item b{font-size:12.5px;font-weight:700;display:block}
+.catalog-item .package{font-size:10px;margin-top:2px}
+
+.catalog-note{
+  font-size:10.5px;color:var(--muted);
+  background:var(--surface-2);padding:9px 11px;border-radius:10px;
+  border:1px dashed var(--line);margin-bottom:10px;line-height:1.6;
+}
+
+.link-preview-box{
+  margin-top:12px;padding:14px;
+  background:var(--surface);border:1px solid rgba(62,230,168,.3);
+  border-radius:14px;
+}
+.link-preview-box.error{border-color:rgba(255,122,122,.3)}
+.link-preview-box.warn{border-color:rgba(232,184,106,.3)}
+.link-preview-item{
+  display:flex;align-items:center;gap:10px;margin-bottom:12px;
+}
+.link-preview-item .app-icon{width:42px;height:42px;border-radius:13px;font-size:18px}
+.link-preview-item b{font-size:13px;display:block}
+.link-preview-item .package{font-size:10px;margin-top:2px}
+
+.toast{
+  position:fixed;bottom:104px;left:50%;transform:translate(-50%,10px);
+  background:linear-gradient(135deg,#3ee6a8,#1fb98a);color:#05201a;
+  padding:11px 18px;border-radius:30px;font-size:12px;font-weight:700;
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
+  z-index:30;white-space:nowrap;box-shadow:0 14px 30px rgba(62,230,168,.28);
+  max-width:90vw;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:380px){
+  .app{padding-left:14px;padding-right:14px}
+  .brand h1{font-size:18px}
+  .stat strong{font-size:23px}
+  .source-row small{max-width:170px}
+  .bulk-btn{padding:7px 9px;font-size:10px}
+  .field-row{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-decor" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="2"/>
+          <rect x="13.5" y="3.5" width="7" height="7" rx="2"/>
+          <rect x="3.5" y="13.5" width="7" height="7" rx="2"/>
+          <rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>فهرس التطبيقات</h1>
+        <p>إدارة تطبيقاتك ونسخ بياناتها</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="sync-indicator" id="syncIndicator">
+        <span class="sync-dot"></span> جارٍ الرفع...
+      </span>
+      <span class="avatar">محلي</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- الرئيسية -->
+    <section class="page active" id="home">
+      <div class="hero">
+        <div class="hero-head">
+          <div>
+            <span class="eyebrow">نظرة عامة</span>
+            <h2>فهرسك في لمحة</h2>
+          </div>
+          <span class="pill">بدون APK</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong>618</strong><span>إجمالي السجلات</span></div>
+          <div class="stat"><strong>609</strong><span>تطبيق مثبت</span></div>
+          <div class="stat"><strong>9</strong><span>محفوظة</span></div>
+        </div>
+        <div class="hero-foot" id="heroFoot">
+          <span class="dot" aria-hidden="true"></span>
+          آخر تحديث محلي · الآن
+        </div>
+      </div>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="search" placeholder="ابحث باسم التطبيق أو الحزمة..." autocomplete="off" aria-label="بحث">
+        <button class="clear-btn" id="clearSearch" hidden aria-label="مسح البحث">×</button>
+      </div>
+
+      <div class="filters" id="filters" role="tablist" aria-label="تصفية التطبيقات">
+        <button class="chip active" data-filter="all">الكل</button>
+        <button class="chip" data-filter="user">تطبيقاتي</button>
+        <button class="chip" data-filter="saved">محفوظة</button>
+        <button class="chip" data-filter="system">النظام</button>
+      </div>
+
+      <div class="list-head">
+        <div class="list-head-info">
+          <h2>التطبيقات</h2>
+          <span class="count" id="count" aria-live="polite">4 تطبيقات</span>
+        </div>
+        <div class="list-head-actions">
+          <select class="sort-select" id="sortSelect" onchange="changeSort(this.value)" aria-label="ترتيب">
+            <option value="name">الاسم أ-ي</option>
+            <option value="name-desc">الاسم ي-أ</option>
+            <option value="version">الإصدار</option>
+            <option value="source">المصدر</option>
+          </select>
+          <button class="icon-btn" id="selectModeBtn" onclick="toggleSelectMode()" aria-label="تحديد متعدد">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="apps" id="apps"></div>
+    </section>
+
+    <!-- النسخ الاحتياطي -->
+    <section class="page" id="backup">
+      <h2 class="section-title">النسخ الاحتياطي</h2>
+      <p class="sub">احفظ بيانات الفهرس وأيقونات التطبيقات، دون ملفات APK.</p>
+
+      <div class="backup-card">
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3ee6a8"/>
+                <stop offset="100%" stop-color="#1b8f72"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="50"/>
+            <circle class="ring-fg" id="backupRing" cx="60" cy="60" r="50"/>
+          </svg>
+          <div class="ring-label">
+            <b id="ringPct">0%</b>
+            <small id="ringLabel">لا نسخة</small>
+          </div>
+        </div>
+        <h3 id="backupTitle">لم تُنشئ نسخة بعد</h3>
+        <p id="backupDesc">النسخة الحقيقية تحفظ بيانات التطبيقات والأيقونات في ملف قابل للنقل.</p>
+
+        <div class="backup-steps" id="backupSteps"></div>
+
+        <div class="whats-saved" id="whatsSaved">
+          <div class="whats-saved-title">ما يُحفظ في النسخة</div>
+          <div class="whats-saved-item included"><span class="ws-icon">✓</span> أسماء التطبيقات والإصدارات</div>
+          <div class="whats-saved-item included"><span class="ws-icon">✓</span> معرّفات الحزم (package names)</div>
+          <div class="whats-saved-item included"><span class="ws-icon">✓</span> روابط التحميل والمصادر</div>
+          <div class="whats-saved-item excluded"><span class="ws-icon">✗</span> ملفات APK</div>
+          <div class="whats-saved-item excluded"><span class="ws-icon">✗</span> الصلاحيات الفعلية</div>
+        </div>
+
+        <button class="primary wide" id="backupBtn" onclick="createBackup()">إنشاء نسخة الآن</button>
+        <button class="secondary wide" onclick="showPreview()">👁 معاينة محتوى النسخة</button>
+      </div>
+
+      <div class="panel" style="padding:16px">
+        <div class="setting-row">
+          <div>
+            <h3 style="margin-bottom:4px">☁️ النسخ التلقائي المجدول</h3>
+            <p>نسخ دورية بدون تدخل بشري إلى السحابة أو مجلد محلي.</p>
+          </div>
+          <button class="switch" id="autoBackupSwitch" role="switch" aria-checked="false" aria-label="تفعيل النسخ التلقائي" onclick="toggleAutoBackup()"></button>
+        </div>
+
+        <div id="autoBackupConfig" style="display:none;margin-top:14px">
+          <div class="field">
+            <label for="backupDest">الوجهة</label>
+            <select id="backupDest" onchange="onAutoChange()">
+              <option value="drive">☁️ Google Drive (سحابي)</option>
+              <option value="folder">📁 مجلد محلي على الجهاز</option>
+              <option value="both">☁️📁 الاثنان معًا</option>
+            </select>
+          </div>
+
+          <div id="driveAuthRow" class="drive-auth" style="display:none">
+            <div>
+              <b>Google Drive</b>
+              <small>يتطلب ربط الحساب</small>
+            </div>
+            <button class="mini-btn" id="driveAuthBtn" onclick="toggleDriveAuth()">ربط</button>
+          </div>
+
+          <div class="field">
+            <label for="backupFrequency">التكرار</label>
+            <select id="backupFrequency" onchange="onAutoChange()">
+              <option value="daily">يوميًا</option>
+              <option value="weekly">أسبوعيًا</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="backupTime">الوقت المفضل</label>
+            <input type="time" id="backupTime" value="03:00" onchange="onAutoChange()">
+            <small>على Android، فعّل استثناء تحسين البطارية لضمان التوقيت.</small>
+          </div>
+
+          <div class="auto-status">
+            <div class="auto-status-row">
+              <span>آخر نسخة تلقائية</span>
+              <b id="lastAutoBackup">لم تتم بعد</b>
+            </div>
+            <div class="auto-status-row">
+              <span>النسخة القادمة</span>
+              <b id="nextAutoBackup">—</b>
+            </div>
+          </div>
+
+          <button class="secondary wide" onclick="runAutoBackupNow()">▶ محاكاة نسخة الآن</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>🔐 تصاريح Android المطلوبة</h3>
+        <p>الصلاحيات التي سيطلبها التطبيق الحقيقي.</p>
+        <div style="margin-top:12px">
+          <div class="perm-row">
+            <div class="perm-info">
+              <b>SCHEDULE_EXACT_ALARM</b>
+              <small>لتشغيل النسخ في الوقت المحدد (Android 12+)</small>
+            </div>
+            <button class="perm-switch" role="switch" aria-checked="true" onclick="togglePerm(this)"></button>
+          </div>
+          <div class="perm-row">
+            <div class="perm-info">
+              <b>POST_NOTIFICATIONS</b>
+              <small>لإظهار إشعار عند اكتمال النسخة (Android 13+)</small>
+            </div>
+            <button class="perm-switch" role="switch" aria-checked="true" onclick="togglePerm(this)"></button>
+          </div>
+          <div class="perm-row">
+            <div class="perm-info">
+              <b>READ_EXTERNAL_STORAGE</b>
+              <small>لحفظ النسخة في مجلد محلي</small>
+            </div>
+            <button class="perm-switch" role="switch" aria-checked="false" onclick="togglePerm(this)"></button>
+          </div>
+          <div class="perm-row">
+            <div class="perm-info">
+              <b>BATTERY_OPTIMIZATION</b>
+              <small>استثناء من تحسين البطارية لضمان الدقة</small>
+            </div>
+            <button class="perm-switch" role="switch" aria-checked="false" onclick="togglePerm(this)"></button>
+          </div>
+        </div>
+        <button class="secondary wide" onclick="toast('في التطبيق الحقيقي يفتح إعدادات Android')">فتح إعدادات الصلاحيات</button>
+      </div>
+
+      <div class="panel" id="autoHistoryPanel" style="display:none">
+        <h3>📜 سجل النسخ التلقائية</h3>
+        <div id="autoHistory"></div>
+      </div>
+
+      <div class="panel">
+        <h3>نقل البيانات</h3>
+        <p>استيراد نسخة سابقة أو تصدير بياناتك إلى ملف.</p>
+        <div style="display:flex;gap:8px;margin-top:13px">
+          <button class="secondary" style="flex:1" onclick="toast('ميزة الاستيراد ستُربط لاحقًا')">استيراد</button>
+          <button class="secondary" style="flex:1" onclick="toast('ميزة التصدير ستُربط لاحقًا')">تصدير</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- المصادر -->
+    <section class="page" id="sources">
+      <h2 class="section-title">مصادر التطبيقات</h2>
+      <p class="sub">اربط تطبيقاتك بالمتجر أو المستودع الذي حصلت عليه منه.</p>
+
+      <div class="panel">
+        <div id="sourceList">
+          <div class="source-row">
+            <div class="source-main">
+              <span class="source-icon">G</span>
+              <div><b>Google Play</b><small>متجر تطبيقات · play.google.com</small></div>
+            </div>
+            <span class="tag">مفعّل</span>
+          </div>
+          <div class="source-row">
+            <div class="source-main">
+              <span class="source-icon">F</span>
+              <div><b>F-Droid</b><small>مستودع مفتوح المصدر · f-droid.org</small></div>
+            </div>
+            <span class="tag">مفعّل</span>
+          </div>
+        </div>
+        <button class="primary wide" onclick="openSource()">＋ إضافة مصدر تطبيق</button>
+      </div>
+
+      <div class="panel">
+        <h3>🔎 الكشف التلقائي عن المصادر والروابط</h3>
+        <p>
+          يحلل النموذج <strong style="color:var(--ink)">معرّف الحزمة</strong> لتحديد المصدر المحتمل وتوليد
+          رابط التحميل المناسب تلقائيًا.
+        </p>
+        <button class="secondary wide" onclick="scanAllSources()">⚡ اكتشاف تلقائي لجميع التطبيقات</button>
+        <button class="secondary wide" style="margin-top:8px" onclick="toggleRules()">
+          <span id="rulesToggleText">إظهار قواعد الكشف</span>
+        </button>
+        <div id="rulesList" style="display:none;margin-top:12px"></div>
+      </div>
+
+      <div class="panel">
+        <h3>ملاحظة</h3>
+        <p>إضافة المصدر هنا للتوثيق والربط فقط. لا يوجد تنزيل أو تثبيت تلقائي.</p>
+      </div>
+    </section>
+
+    <!-- الإعدادات -->
+    <section class="page" id="settings">
+      <h2 class="section-title">الإعدادات</h2>
+      <p class="sub">تحكم في طريقة عرض الفهرس.</p>
+
+      <div class="panel">
+        <div class="setting-row">
+          <div>
+            <h3 style="margin-bottom:4px">عرض تطبيقات النظام</h3>
+            <p>تُخفى تطبيقات النظام افتراضيًا، مع الاحتفاظ بسجلاتها.</p>
+          </div>
+          <button class="switch" id="systemSwitch" role="switch" aria-checked="false" aria-label="إظهار تطبيقات النظام" onclick="toggleSystem()"></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>حول التطبيق</h3>
+        <p>AppIndexBackup · نموذج واجهة تجريبي HTML<br>لا يتصل بقاعدة بيانات Android في هذه المرحلة.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="fab" id="fabAdd" onclick="openAddApp()" aria-label="إضافة تطبيق">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </svg>
+</button>
+
+<div class="bulk-bar" id="bulkBar">
+  <span class="bulk-count" id="bulkCount">0 محدد</span>
+  <div class="bulk-actions">
+    <button class="bulk-btn" onclick="bulkSave()">حفظ</button>
+    <button class="bulk-btn" onclick="bulkBackup()">نسخ</button>
+    <button class="bulk-btn danger" onclick="bulkDelete()">حذف</button>
+    <button class="bulk-btn ghost" onclick="clearSelection()">إلغاء</button>
+  </div>
+</div>
+
+<nav class="bottom" id="bottomNav" aria-label="التنقل الرئيسي">
+  <button class="nav active" data-page="home" aria-label="التطبيقات">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="2"/>
+      <rect x="14" y="3" width="7" height="7" rx="2"/>
+      <rect x="3" y="14" width="7" height="7" rx="2"/>
+      <rect x="14" y="14" width="7" height="7" rx="2"/>
+    </svg>
+    التطبيقات
+  </button>
+  <button class="nav" data-page="backup" aria-label="النسخ">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+      <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+    </svg>
+    النسخ
+  </button>
+  <button class="nav" data-page="sources" aria-label="المصادر">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 007.07 0l2.12-2.12a5 5 0 00-7.07-7.07L10.9 5.02"/>
+      <path d="M14 11a5 5 0 00-7.07 0L4.81 13.12a5 5 0 007.07 7.07l1.22-1.22"/>
+    </svg>
+    المصادر
+  </button>
+  <button class="nav" data-page="settings" aria-label="الإعدادات">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+    </svg>
+    الإعدادات
+  </button>
+</nav>
+
+<!-- تفاصيل التطبيق -->
+<div class="overlay" id="detailOverlay" onclick="if(event.target===this)closeSheet('detailOverlay')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التطبيق">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <h2>تفاصيل التطبيق</h2>
+      <button class="close" onclick="closeSheet('detailOverlay')" aria-label="إغلاق">×</button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- إضافة تطبيق — 4 تبويبات -->
+<div class="overlay" id="addAppOverlay" onclick="if(event.target===this)closeSheet('addAppOverlay')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="إضافة تطبيق">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <h2>إضافة تطبيق</h2>
+      <button class="close" onclick="closeSheet('addAppOverlay')" aria-label="إغلاق">×</button>
+    </div>
+
+    <div class="add-tabs" role="tablist">
+      <button class="add-tab active" data-tab="search" onclick="switchAddTab('search')">🔍 بحث</button>
+      <button class="add-tab" data-tab="installed" onclick="switchAddTab('installed')">📱 المثبتة</button>
+      <button class="add-tab" data-tab="link" onclick="switchAddTab('link')">🔗 رابط</button>
+      <button class="add-tab" data-tab="manual" onclick="switchAddTab('manual')">⚙️ يدوي</button>
+    </div>
+
+    <!-- تبويب البحث -->
+    <div class="add-tab-panel active" id="addPanel-search">
+      <div class="field">
+        <label for="addSearchInput">ابحث باسم التطبيق</label>
+        <input id="addSearchInput" placeholder="مثال: Firefox" oninput="renderCatalogResults()" autocomplete="off">
+        <small>ابحث بالاسم فقط — معرّف الحزمة سيُملأ تلقائيًا</small>
+      </div>
+      <div id="catalogResults"></div>
+    </div>
+
+    <!-- تبويب المثبتة -->
+    <div class="add-tab-panel" id="addPanel-installed">
+      <div class="catalog-note">
+        📱 هذه محاكاة لقائمة التطبيقات المثبتة على جهازك. في التطبيق الحقيقي تُقرأ تلقائيًا من <code style="font-family:ui-monospace;font-size:10px;color:var(--accent)">PackageManager</code> — لا يكتب المستخدم شيئًا.
+      </div>
+      <div id="installedList"></div>
+    </div>
+
+    <!-- تبويب الرابط -->
+    <div class="add-tab-panel" id="addPanel-link">
+      <div class="field">
+        <label for="addLinkInput">الصق رابط المتجر</label>
+        <input id="addLinkInput" placeholder="https://play.google.com/store/apps/details?id=..." dir="ltr" oninput="previewLinkAdd()">
+        <small>يدعم Google Play · F-Droid · GitHub — نستخرج الحزمة تلقائيًا</small>
+      </div>
+      <div id="linkPreview"></div>
+    </div>
+
+    <!-- تبويب الإدخال اليدوي -->
+    <div class="add-tab-panel" id="addPanel-manual">
+      <div class="catalog-note">
+        ⚙️ للمستخدم المتقدم فقط. إن كنت لا تعرف معرّف الحزمة، استخدم تبويب «بحث» بدلاً من هذا.
+      </div>
+      <div class="field">
+        <label for="manualPkg">معرّف الحزمة</label>
+        <input id="manualPkg" placeholder="com.example.app" dir="ltr" oninput="onManualPkgChange()">
+        <small id="manualPkgHint">يُستخدم لتعريف التطبيق بشكل فريد</small>
+      </div>
+      <div class="field">
+        <label for="manualName">اسم التطبيق</label>
+        <input id="manualName" placeholder="اختياري — يُملأ تلقائيًا إن وُجد">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="manualVersion">الإصدار</label>
+          <input id="manualVersion" placeholder="1.0.0" dir="ltr">
+        </div>
+        <div class="field">
+          <label for="manualKind">النوع</label>
+          <select id="manualKind">
+            <option value="user">مستخدم</option>
+            <option value="system">نظام</option>
+          </select>
+        </div>
+      </div>
+      <button class="primary wide" onclick="addAppManual()">إضافة التطبيق</button>
+    </div>
+  </div>
+</div>
+
+<!-- تعديل تطبيق -->
+<div class="overlay" id="appEditOverlay" onclick="if(event.target===this)closeSheet('appEditOverlay')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="تعديل التطبيق">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <h2 id="appEditTitle">تعديل التطبيق</h2>
+      <button class="close" onclick="closeSheet('appEditOverlay')" aria-label="إغلاق">×</button>
+    </div>
+    <div class="field">
+      <label for="editAppName">اسم التطبيق</label>
+      <input id="editAppName" placeholder="مثال: Firefox">
+    </div>
+    <div class="field">
+      <label for="editAppPkg">معرّف الحزمة</label>
+      <input id="editAppPkg" placeholder="org.mozilla.firefox" dir="ltr">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="editAppVersion">الإصدار</label>
+        <input id="editAppVersion" placeholder="1.0.0" dir="ltr">
+      </div>
+      <div class="field">
+        <label for="editAppKind">النوع</label>
+        <select id="editAppKind">
+          <option value="user">مستخدم</option>
+          <option value="system">نظام</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="editAppIcon">الأيقونة (رمز)</label>
+        <input id="editAppIcon" placeholder="★" maxlength="4">
+      </div>
+      <div class="field">
+        <label for="editAppTone">اللون</label>
+        <select id="editAppTone">
+          <option value="">أخضر</option>
+          <option value="blue">أزرق</option>
+          <option value="orange">برتقالي</option>
+        </select>
+      </div>
+    </div>
+    <button class="primary wide" onclick="saveEditApp()">حفظ التغييرات</button>
+    <button class="secondary wide danger" id="deleteAppBtn" onclick="deleteApp()">حذف التطبيق</button>
+  </div>
+</div>
+
+<!-- إضافة مصدر -->
+<div class="overlay" id="sourceOverlay" onclick="if(event.target===this)closeSheet('sourceOverlay')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="إضافة مصدر">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <h2>إضافة مصدر</h2>
+      <button class="close" onclick="closeSheet('sourceOverlay')" aria-label="إغلاق">×</button>
+    </div>
+    <div class="field">
+      <label for="sourceName">اسم المتجر أو المستودع</label>
+      <input id="sourceName" placeholder="مثال: Aurora Store">
+    </div>
+    <div class="field">
+      <label for="sourceUrl">الرابط</label>
+      <input id="sourceUrl" placeholder="https://example.com" dir="ltr">
+    </div>
+    <div class="field">
+      <label for="sourceType">نوع المصدر</label>
+      <select id="sourceType">
+        <option>متجر تطبيقات</option>
+        <option>مستودع مفتوح المصدر</option>
+        <option>مصدر خاص</option>
+      </select>
+    </div>
+    <button class="primary wide" onclick="saveSource()">حفظ المصدر</button>
+  </div>
+</div>
+
+<!-- تعديل رابط التحميل -->
+<div class="overlay" id="linkOverlay" onclick="if(event.target===this)closeSheet('linkOverlay')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="رابط التحميل">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <h2>رابط التحميل</h2>
+      <button class="close" onclick="closeSheet('linkOverlay')" aria-label="إغلاق">×</button>
+    </div>
+    <div class="field">
+      <label>التطبيق</label>
+      <input id="linkAppName" readonly>
+    </div>
+    <div class="field">
+      <label for="linkUrl">الرابط</label>
+      <input id="linkUrl" placeholder="https://example.com/app" dir="ltr">
+      <small id="linkHint"></small>
+    </div>
+    <div class="field">
+      <label for="linkSource">المصدر</label>
+      <input id="linkSource" placeholder="مثال: Google Play">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="primary" style="flex:2" onclick="saveLink()">حفظ</button>
+      <button class="secondary" style="flex:1" onclick="clearLink()">مسح</button>
+    </div>
+  </div>
+</div>
+
+<!-- معاينة النسخة -->
+<div class="overlay" id="previewOverlay" onclick="if(event.target===this)closeSheet('previewOverlay')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="معاينة النسخة">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <h2>معاينة محتوى النسخة</h2>
+      <button class="close" onclick="closeSheet('previewOverlay')" aria-label="إغلاق">×</button>
+    </div>
+    <div class="preview-meta">
+      <span id="previewAppCount">—</span>
+      <span id="previewSize">—</span>
+    </div>
+    <div class="preview-box">
+      <pre id="previewContent"></pre>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== البيانات ===== */
+const data = [
+  {name:"Acode", pkg:"com.foxdebug.acode", version:"1.13.8", kind:"user", icon:"</>", tone:"blue", saved:false, source:"غير معروف", downloadUrl:null, sourceAuto:false},
+  {name:"AppIndexBackup", pkg:"com.aliazouzi.appindexbackup", version:"0.1.0", kind:"user", icon:"▦", tone:"", saved:true, source:"محلي", downloadUrl:null, sourceAuto:false},
+  {name:"Firefox", pkg:"org.mozilla.firefox", version:"145.0", kind:"user", icon:"◉", tone:"orange", saved:false, source:"Google Play", downloadUrl:null, sourceAuto:false},
+  {name:"Termux", pkg:"com.termux", version:"0.118.3", kind:"user", icon:">_", tone:"", saved:true, source:"F-Droid", downloadUrl:null, sourceAuto:false},
+  {name:"Android System", pkg:"android", version:"15", kind:"system", icon:"◆", tone:"blue", saved:false, source:"النظام", downloadUrl:null, sourceAuto:false},
+  {name:"Accessibility", pkg:"com.samsung.accessibility", version:"16.0.01.5", kind:"system", icon:"♿", tone:"", saved:false, source:"Samsung", downloadUrl:null, sourceAuto:false},
+  {name:"3 Button Navigation Bar", pkg:"com.android.internal.system.navbar.threebutton", version:"1.0", kind:"system", icon:"●", tone:"blue", saved:false, source:"النظام", downloadUrl:null, sourceAuto:false},
+  {name:"Ad Privacy", pkg:"com.google.android.adservices.api", version:"17", kind:"system", icon:"◈", tone:"blue", saved:false, source:"Google", downloadUrl:null, sourceAuto:false}
+];
+
+/* ===== الفهرس المُحاكى (محاكاة لأجهزة/متجر) ===== */
+const MOCK_CATALOG = [
+  {name:"WhatsApp", pkg:"com.whatsapp", version:"2.24.1", icon:"💬", tone:""},
+  {name:"Instagram", pkg:"com.instagram.android", version:"310.0", icon:"📷", tone:"orange"},
+  {name:"Telegram", pkg:"org.telegram.messenger", version:"10.5", icon:"✈", tone:"blue"},
+  {name:"YouTube", pkg:"com.google.android.youtube", version:"19.01", icon:"▶", tone:"orange"},
+  {name:"Spotify", pkg:"com.spotify.music", version:"8.8", icon:"♫", tone:""},
+  {name:"Discord", pkg:"com.discord", version:"200.0", icon:"◈", tone:"blue"},
+  {name:"Slack", pkg:"com.Slack", version:"23.10", icon:"#", tone:""},
+  {name:"Notion", pkg:"notion.id", version:"0.6", icon:"N", tone:"blue"},
+  {name:"Signal", pkg:"org.thoughtcrime.securesms", version:"6.40", icon:"◎", tone:""},
+  {name:"VLC", pkg:"org.videolan.vlc", version:"3.5", icon:"▶", tone:"orange"},
+  {name:"KeePass DX", pkg:"com.kunzisoft.keepass.free", version:"4.1", icon:"⚿", tone:""},
+  {name:"Obsidian", pkg:"md.obsidian", version:"1.5", icon:"◆", tone:"orange"},
+  {name:"Brave Browser", pkg:"com.brave.browser", version:"1.65", icon:"▽", tone:"orange"},
+  {name:"ProtonMail", pkg:"ch.protonmail.android", version:"5.6", icon:"✉", tone:"blue"},
+  {name:"Wikipedia", pkg:"org.wikipedia", version:"2.7", icon:"W", tone:""}
+];
+
+/* ===== قواعد الكشف ===== */
+const DETECTION_RULES = [
+  { re: /^android$/, source: "النظام", url: null, note: "نواة أندرويد" },
+  { re: /^com\.android\./, source: "النظام", url: null, note: "مكونات نظام أندرويد" },
+  { re: /^com\.samsung\./, source: "Samsung", url: null, note: "تطبيق نظام سامسونج" },
+  { re: /^com\.google\.android/, source: "Google", url: null, note: "خدمة نظام من جوجل" },
+  { re: /^com\.aliazouzi\./, source: "محلي", url: null, note: "تطبيق محلي" },
+  { re: /^com\.foxdebug\./, source: "GitHub / F-Droid", url: p => "https://github.com/foxdebug/acode", note: "Acode مفتوح المصدر" },
+  { re: /^com\.termux$/, source: "F-Droid", url: p => fdroidUrl(p), note: "Termux على F-Droid" },
+  { re: /^org\.f-droid\./, source: "F-Droid", url: p => fdroidUrl(p), note: "تطبيق F-Droid" },
+  { re: /^org\.wikipedia/, source: "F-Droid", url: p => fdroidUrl(p), note: "Wikipedia على F-Droid" },
+  { re: /^org\.videolan/, source: "F-Droid", url: p => fdroidUrl(p), note: "VLC على F-Droid" },
+  { re: /^com\.brave\./, source: "Google Play", url: p => playUrl(p), note: "Brave على Google Play" },
+  { re: /^org\.mozilla\./, source: "Google Play", url: p => playUrl(p), note: "Mozilla على Google Play" },
+  { re: /^com\.whatsapp$/, source: "Google Play", url: p => playUrl(p), note: "واتساب" },
+  { re: /^org\.telegram\./, source: "Google Play", url: p => playUrl(p), note: "تيليجرام" },
+  { re: /^com\.facebook\./, source: "Google Play", url: p => playUrl(p), note: "فيسبوك" },
+  { re: /^com\.instagram\./, source: "Google Play", url: p => playUrl(p), note: "إنستجرام" },
+  { re: /^com\.google\./, source: "Google Play", url: p => playUrl(p), note: "تطبيق جوجل" },
+  { re: /^com\.spotify\./, source: "Google Play", url: p => playUrl(p), note: "Spotify" },
+  { re: /^com\.discord$/, source: "Google Play", url: p => playUrl(p), note: "Discord" }
+];
+
+function playUrl(pkg){ return `https://play.google.com/store/apps/details?id=${pkg}`; }
+function fdroidUrl(pkg){ return `https://f-droid.org/packages/${pkg}/`; }
+
+function detectSource(pkg){
+  for(const rule of DETECTION_RULES){
+    if(rule.re.test(pkg)){
+      return { source: rule.source, url: rule.url ? rule.url(pkg) : null, note: rule.note, auto: true };
+    }
+  }
+  return { source: "Google Play", url: playUrl(pkg), note: "افتراضي", auto: true };
+}
+
+/* ===== الحالة ===== */
+let filter = "all";
+let showSystem = false;
+let backedUp = false;
+let currentAppPkg = null;
+let sortBy = "name";
+let selectMode = false;
+let selected = new Set();
+let editingPkg = null;
+let backupFlowRunning = false;
+let lastUpdate = new Date();
+let currentAddTab = "search";
+let linkAddState = null;
+
+const autoBackup = {
+  enabled: false, destination: "drive", frequency: "daily", time: "03:00",
+  lastRun: null, nextRun: null, history: [], driveConnected: false
+};
+let autoTimer = null;
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const appsEl = $("#apps");
+const searchEl = $("#search");
+const clearBtn = $("#clearSearch");
+const navEl = $("#bottomNav");
+const fabEl = $("#fabAdd");
+
+/* ===== أدوات ===== */
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function plural(n){
+  if(n === 0) return "لا توجد تطبيقات";
+  if(n === 1) return "تطبيق واحد";
+  if(n === 2) return "تطبيقان";
+  if(n >= 3 && n <= 10) return n + " تطبيقات";
+  return n + " تطبيقًا";
+}
+function destName(d){
+  return d === "drive" ? "Google Drive" : d === "folder" ? "مجلد محلي" : "Drive + مجلد";
+}
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+/* ===== الترتيب ===== */
+function getSortedList(list){
+  const s = [...list];
+  switch(sortBy){
+    case "name": s.sort((a,b) => a.name.localeCompare(b.name, "ar")); break;
+    case "name-desc": s.sort((a,b) => b.name.localeCompare(a.name, "ar")); break;
+    case "version": s.sort((a,b) => a.version.localeCompare(b.version, "ar", {numeric: true})); break;
+    case "source": s.sort((a,b) => (a.source||"").localeCompare(b.source||"", "ar")); break;
+  }
+  return s;
+}
+function changeSort(v){
+  sortBy = v;
+  showSkeletonBriefly(render);
+}
+
+function showSkeletonBriefly(cb){
+  appsEl.innerHTML = Array(3).fill(0).map(() => `
+    <div class="app-row skeleton-card">
+      <div class="skeleton" style="width:46px;height:46px;border-radius:15px;flex:none"></div>
+      <div style="flex:1">
+        <div class="skeleton" style="height:13px;width:55%;margin-bottom:7px"></div>
+        <div class="skeleton" style="height:10px;width:85%"></div>
+      </div>
+    </div>
+  `).join("");
+  setTimeout(cb, 280);
+}
+
+/* ===== العرض ===== */
+function render(){
+  const q = searchEl.value.toLowerCase().trim();
+  clearBtn.hidden = !q;
+
+  let list = data.filter(a => {
+    const systemOk = showSystem || a.kind !== "system";
+    const filterOk =
+      filter === "all" ||
+      (filter === "user" && a.kind === "user") ||
+      (filter === "system" && a.kind === "system") ||
+      (filter === "saved" && a.saved);
+    const queryOk = !q || a.name.toLowerCase().includes(q) || a.pkg.toLowerCase().includes(q);
+    return systemOk && filterOk && queryOk;
+  });
+
+  list = getSortedList(list);
+  $("#count").textContent = plural(list.length);
+
+  if(!list.length){
+    if(q){
+      appsEl.innerHTML = `
+        <div class="empty">
+          <p>لا توجد تطبيقات مطابقة لـ "${esc(q)}"</p>
+          <button class="secondary" onclick="clearSearchAndRender()">مسح البحث</button>
+        </div>`;
+    } else if(!showSystem && filter === "all" && data.every(a => a.kind === "system")){
+      appsEl.innerHTML = `
+        <div class="empty">
+          <p>لا توجد تطبيقات مستخدم بعد</p>
+          <button class="primary" onclick="openAddApp()">＋ إضافة تطبيق</button>
+        </div>`;
+    } else if(filter === "saved"){
+      appsEl.innerHTML = `
+        <div class="empty">
+          <p>لا توجد تطبيقات محفوظة بعد</p>
+          <button class="secondary" onclick="switchFilter('all')">عرض الكل</button>
+        </div>`;
+    } else {
+      appsEl.innerHTML = `
+        <div class="empty">
+          <p>لا توجد تطبيقات في هذا التصنيف</p>
+          <button class="secondary" onclick="switchFilter('all')">عرض الكل</button>
+        </div>`;
+    }
+    return;
+  }
+
+  appsEl.innerHTML = list.map(a => {
+    const isSelected = selected.has(a.pkg);
+    const clickHandler = selectMode
+      ? `toggleSelect('${esc(a.pkg)}')`
+      : `details('${esc(a.pkg)}')`;
+    return `
+      <button class="app-row ${isSelected ? 'selected' : ''}" onclick="${clickHandler}">
+        ${selectMode ? `<span class="select-checkbox ${isSelected ? 'checked' : ''}">${isSelected ? '✓' : ''}</span>` : ''}
+        <span class="app-icon ${a.tone}">${esc(a.icon)}</span>
+        <span class="app-info">
+          <b>${esc(a.name)}</b>
+          <span class="package">${esc(a.pkg)}</span>
+          <span class="meta">${a.kind === "system" ? "تطبيق نظام" : "تطبيق مستخدم"} · ${esc(a.version)}${a.source ? ' · ' + esc(a.source) : ''}</span>
+        </span>
+        <span class="tag ${a.saved ? "saved" : ""}">${a.saved ? "محفوظ" : "مثبت"}</span>
+        ${!selectMode ? '<span class="arrow" aria-hidden="true">‹</span>' : ''}
+      </button>
+    `;
+  }).join("");
+}
+
+function clearSearchAndRender(){
+  searchEl.value = "";
+  render();
+  searchEl.focus();
+}
+function switchFilter(f){
+  filter = f;
+  $$(".chip").forEach(x => x.classList.toggle("active", x.dataset.filter === f));
+  render();
+}
+
+/* ===== التفاصيل ===== */
+function details(pkg){
+  const a = data.find(x => x.pkg === pkg);
+  if(!a) return;
+  currentAppPkg = pkg;
+  renderDetails(a);
+  openSheet("detailOverlay");
+}
+function refreshDetails(){
+  if(!currentAppPkg) return;
+  const a = data.find(x => x.pkg === currentAppPkg);
+  if(a) renderDetails(a);
+}
+function renderDetails(a){
+  const detected = detectSource(a.pkg);
+  const canAutoDetect = detected.url !== null;
+
+  const linkBox = a.downloadUrl ? `
+    <div class="link-box">
+      <div class="link-row">
+        <span class="link-label">رابط التحميل</span>
+        ${a.sourceAuto ? '<span class="auto-badge">مكتشف تلقائيًا</span>' : '<span class="manual-badge">مُضاف يدويًا</span>'}
+      </div>
+      <div class="link-url">${esc(a.downloadUrl)}</div>
+      <div class="link-actions">
+        <button class="mini-btn" onclick="copyLink('${esc(a.downloadUrl)}')">نسخ</button>
+        <button class="mini-btn" onclick="openLink('${esc(a.downloadUrl)}')">فتح</button>
+        <button class="mini-btn ghost" onclick="editLink('${esc(a.pkg)}')">تعديل</button>
+      </div>
+    </div>
+  ` : !canAutoDetect ? `
+    <div class="link-box empty-link">
+      <div class="link-row"><span class="link-label">رابط التحميل</span></div>
+      <p style="margin:8px 0 12px;font-size:11.5px;color:var(--muted)">
+        هذا التطبيق من نوع النظام ولا يحتوي عادةً على رابط متجر.
+      </p>
+      <div class="link-actions">
+        <button class="mini-btn" onclick="editLink('${esc(a.pkg)}')">إضافة يدويًا</button>
+      </div>
+    </div>
+  ` : `
+    <div class="link-box empty-link">
+      <div class="link-row"><span class="link-label">رابط التحميل</span></div>
+      <p style="margin:8px 0 12px;font-size:11.5px;color:var(--muted)">
+        لم يُحفظ رابط بعد.
+      </p>
+      <div class="link-actions">
+        <button class="mini-btn" onclick="autoDetect('${esc(a.pkg)}')">اكتشاف تلقائي</button>
+        <button class="mini-btn ghost" onclick="editLink('${esc(a.pkg)}')">إضافة يدويًا</button>
+      </div>
+    </div>
+  `;
+
+  $("#detailContent").innerHTML = `
+    <div class="detail-icon">${esc(a.icon)}</div>
+    <div class="detail-name">${esc(a.name)}</div>
+    <div class="detail-package">${esc(a.pkg)}</div>
+    <div class="detail-grid">
+      <div class="detail-cell"><small>الإصدار</small><b>${esc(a.version)}</b></div>
+      <div class="detail-cell"><small>النوع</small><b>${a.kind === "system" ? "تطبيق نظام" : "تطبيق مستخدم"}</b></div>
+      <div class="detail-cell"><small>الحالة</small><b>${a.saved ? "محفوظ" : "مثبت"}</b></div>
+      <div class="detail-cell">
+        <small>المصدر</small>
+        <b>${esc(a.source)}${a.sourceAuto ? ' <span class="auto-badge mini">تلقائي</span>' : ''}</b>
+      </div>
+    </div>
+    ${linkBox}
+    <div class="panel" style="margin-top:12px">
+      <h3>الصلاحيات</h3>
+      <p>في التطبيق الأصلي ستظهر هنا الصلاحيات المطلوبة وحالتها.</p>
+      <button class="secondary wide" onclick="toast('في التطبيق الأصلي يفتح إعدادات Android')">إدارة الصلاحيات</button>
+    </div>
+    <button class="secondary wide" onclick="toggleSaved('${esc(a.pkg)}')">
+      ${a.saved ? "إزالة من المحفوظة" : "حفظ في الفهرس"}
+    </button>
+    <button class="secondary wide" onclick="closeSheet('detailOverlay');openEditApp('${esc(a.pkg)}')">تعديل التطبيق</button>
+  `;
+}
+
+function toggleSaved(pkg){
+  const a = data.find(x => x.pkg === pkg);
+  if(!a) return;
+  a.saved = !a.saved;
+  closeSheet("detailOverlay");
+  render();
+  toast(a.saved ? "أُضيف إلى المحفوظة" : "أُزيل من المحفوظة");
+}
+
+/* ===== روابط التحميل ===== */
+function autoDetect(pkg){
+  const a = data.find(x => x.pkg === pkg);
+  if(!a) return;
+  const d = detectSource(pkg);
+  if(!d.url){ toast("هذا التطبيق لا يحتوي على رابط متجر"); return; }
+  a.downloadUrl = d.url;
+  a.source = d.source;
+  a.sourceAuto = true;
+  render();
+  if($("#detailOverlay").classList.contains("show")) refreshDetails();
+  toast("اكتُشف الرابط من " + d.source);
+}
+function editLink(pkg){
+  const a = data.find(x => x.pkg === pkg);
+  if(!a) return;
+  currentAppPkg = pkg;
+  const detected = detectSource(pkg);
+  $("#linkAppName").value = a.name;
+  $("#linkUrl").value = a.downloadUrl || detected.url || "";
+  $("#linkSource").value = a.source || detected.source || "";
+  $("#linkHint").textContent = detected.url
+    ? `مقترح تلقائيًا: ${detected.source}${detected.note ? " — " + detected.note : ""}`
+    : "لا يوجد اقتراح تلقائي";
+  openSheet("linkOverlay");
+}
+function saveLink(){
+  const a = data.find(x => x.pkg === currentAppPkg);
+  if(!a) return;
+  const url = $("#linkUrl").value.trim();
+  const src = $("#linkSource").value.trim();
+  if(!url){ toast("أدخل الرابط أولًا"); return; }
+  if(!/^https?:\/\//i.test(url)){ toast("الرابط يجب أن يبدأ بـ http:// أو https://"); return; }
+  a.downloadUrl = url;
+  if(src) a.source = src;
+  a.sourceAuto = false;
+  closeSheet("linkOverlay");
+  render();
+  if($("#detailOverlay").classList.contains("show")) refreshDetails();
+  toast("تم حفظ رابط التحميل");
+}
+function clearLink(){
+  const a = data.find(x => x.pkg === currentAppPkg);
+  if(!a) return;
+  a.downloadUrl = null;
+  a.sourceAuto = false;
+  closeSheet("linkOverlay");
+  render();
+  if($("#detailOverlay").classList.contains("show")) refreshDetails();
+  toast("تم مسح رابط التحميل");
+}
+function copyLink(url){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(() => toast("تم نسخ الرابط")).catch(() => toast("تعذر النسخ"));
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("تم نسخ الرابط"); }
+    catch(e){ toast("تعذر النسخ"); }
+    document.body.removeChild(ta);
+  }
+}
+function openLink(url){ window.open(url, "_blank", "noopener"); }
+function scanAllSources(){
+  let count = 0;
+  data.forEach(a => {
+    if(a.kind === "system") return;
+    const d = detectSource(a.pkg);
+    if(d.url){
+      a.downloadUrl = d.url; a.source = d.source; a.sourceAuto = true; count++;
+    }
+  });
+  render();
+  toast(`تم اكتشاف ${count} رابط تلقائيًا`);
+}
+function toggleRules(){
+  const list = document.getElementById("rulesList");
+  const isShown = list.style.display !== "none";
+  list.style.display = isShown ? "none" : "block";
+  document.getElementById("rulesToggleText").textContent = isShown ? "إظهار قواعد الكشف" : "إخفاء قواعد الكشف";
+  if(!isShown && !list.dataset.rendered){
+    list.innerHTML = DETECTION_RULES.map(r => `
+      <div class="rule-row">
+        <code>${esc(r.re.source)}</code>
+        <span>${esc(r.source)}</span>
+        <small>${esc(r.note)}</small>
+      </div>
+    `).join("");
+    list.dataset.rendered = "1";
+  }
+}
+
+/* ===== إضافة تطبيق — 4 تبويبات ===== */
+function openAddApp(){
+  currentAddTab = "search";
+  linkAddState = null;
+  $("#addSearchInput").value = "";
+  $("#addLinkInput").value = "";
+  $("#linkPreview").innerHTML = "";
+  $("#manualPkg").value = "";
+  $("#manualName").value = "";
+  $("#manualVersion").value = "";
+  $("#manualKind").value = "user";
+  $("#manualPkgHint").textContent = "يُستخدم لتعريف التطبيق بشكل فريد";
+  $("#manualPkgHint").style.color = "";
+  switchAddTab("search");
+  openSheet("addAppOverlay");
+  setTimeout(() => $("#addSearchInput").focus(), 350);
+}
+
+function switchAddTab(tab){
+  currentAddTab = tab;
+  $$(".add-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  $$(".add-tab-panel").forEach(p => p.classList.toggle("active", p.id === "addPanel-" + tab));
+
+  if(tab === "search"){
+    renderCatalogResults();
+    setTimeout(() => { const inp = $("#addSearchInput"); if(inp) inp.focus(); }, 100);
+  } else if(tab === "installed"){
+    renderInstalledList();
+  } else if(tab === "link"){
+    previewLinkAdd();
+    setTimeout(() => { const inp = $("#addLinkInput"); if(inp) inp.focus(); }, 100);
+  } else if(tab === "manual"){
+    setTimeout(() => { const inp = $("#manualPkg"); if(inp) inp.focus(); }, 100);
+  }
+}
+
+/* --- تبويب البحث --- */
+function renderCatalogResults(){
+  const q = $("#addSearchInput").value.trim().toLowerCase();
+  const results = MOCK_CATALOG.filter(item => {
+    if(!q) return true;
+    return item.name.toLowerCase().includes(q) || item.pkg.toLowerCase().includes(q);
+  });
+
+  if(!results.length){
+    $("#catalogResults").innerHTML = `
+      <div class="empty" style="padding:22px;font-size:12px">
+        <p>لا نتائج مطابقة لـ "${esc(q)}" في الفهرس المحلي</p>
+        <p style="font-size:11px;margin:0">يمكنك إضافته يدويًا إن كنت تعرف معرّف الحزمة</p>
+        <button class="secondary" onclick="switchAddTab('manual')">الإدخال اليدوي</button>
+      </div>
+    `;
+    return;
+  }
+
+  $("#catalogResults").innerHTML = results.map(item => {
+    const added = data.some(x => x.pkg === item.pkg);
+    if(added){
+      return `
+        <div class="catalog-item added">
+          <span class="app-icon ${item.tone}">${esc(item.icon)}</span>
+          <div style="flex:1;min-width:0;text-align:right">
+            <b>${esc(item.name)}</b>
+            <span class="package">${esc(item.pkg)}</span>
+          </div>
+          <span class="tag saved">مضاف</span>
+        </div>`;
+    }
+    return `
+      <button class="catalog-item" onclick="addAppFromCatalog('${esc(item.pkg)}')">
+        <span class="app-icon ${item.tone}">${esc(item.icon)}</span>
+        <div style="flex:1;min-width:0;text-align:right">
+          <b>${esc(item.name)}</b>
+          <span class="package">${esc(item.pkg)}</span>
+        </div>
+        <span class="arrow">‹</span>
+      </button>`;
+  }).join("");
+}
+
+/* --- تبويب المثبتة --- */
+function renderInstalledList(){
+  $("#installedList").innerHTML = MOCK_CATALOG.map(item => {
+    const added = data.some(x => x.pkg === item.pkg);
+    if(added){
+      return `
+        <div class="catalog-item added">
+          <span class="app-icon ${item.tone}">${esc(item.icon)}</span>
+          <div style="flex:1;min-width:0;text-align:right">
+            <b>${esc(item.name)}</b>
+            <span class="package">${esc(item.pkg)}</span>
+          </div>
+          <span class="tag saved">مضاف</span>
+        </div>`;
+    }
+    return `
+      <button class="catalog-item" onclick="addAppFromCatalog('${esc(item.pkg)}')">
+        <span class="app-icon ${item.tone}">${esc(item.icon)}</span>
+        <div style="flex:1;min-width:0;text-align:right">
+          <b>${esc(item.name)}</b>
+          <span class="package">${esc(item.pkg)}</span>
+        </div>
+        <span class="arrow">‹</span>
+      </button>`;
+  }).join("");
+}
+
+/* --- تبويب الرابط --- */
+function parseStoreUrl(url){
+  try {
+    const u = new URL(url);
+    // Google Play
+    if(u.hostname.includes("play.google.com")){
+      const id = u.searchParams.get("id");
+      if(id) return { pkg: id, source: "Google Play" };
+    }
+    // F-Droid
+    if(u.hostname.includes("f-droid.org")){
+      const m = u.pathname.match(/\/packages\/([^\/]+)/);
+      if(m) return { pkg: m[1], source: "F-Droid" };
+    }
+    // GitHub — لا يمكن استخراج الحزمة من رابط المستودع
+    if(u.hostname.includes("github.com")){
+      return { pkg: null, source: "GitHub", hint: "لا يمكن استخراج معرّف الحزمة من رابط GitHub — استخدم البحث بدلاً من ذلك" };
+    }
+    return { pkg: null, source: null };
+  } catch(e){
+    return { pkg: null, source: null };
+  }
+}
+
+function previewLinkAdd(){
+  const url = $("#addLinkInput").value.trim();
+  const preview = $("#linkPreview");
+  const state = { pkg: null, source: null, url: null, item: null };
+
+  if(!url){
+    preview.innerHTML = "";
+    linkAddState = null;
+    return;
+  }
+
+  const parsed = parseStoreUrl(url);
+  if(!parsed.pkg){
+    linkAddState = null;
+    const msg = parsed.hint || "تعذر استخراج معرّف الحزمة من الرابط";
+    preview.innerHTML = `
+      <div class="link-preview-box error">
+        <p style="color:var(--danger);font-size:12px;margin:0 0 8px;font-weight:600">${esc(msg)}</p>
+        <p style="font-size:11px;color:var(--muted);margin:0">روابط مدعومة: Google Play، F-Droid</p>
+      </div>`;
+    return;
+  }
+
+  // هل مضاف بالفعل؟
+  if(data.some(x => x.pkg === parsed.pkg)){
+    linkAddState = null;
+    preview.innerHTML = `
+      <div class="link-preview-box warn">
+        <p style="color:var(--gold);font-size:12px;margin:0;font-weight:600">هذا التطبيق مضاف بالفعل إلى الفهرس</p>
+        <p style="font-size:11px;color:var(--muted);margin-top:6px">${esc(parsed.pkg)}</p>
+      </div>`;
+    return;
+  }
+
+  const catalogItem = MOCK_CATALOG.find(x => x.pkg === parsed.pkg);
+  linkAddState = { pkg: parsed.pkg, source: parsed.source, url, item: catalogItem };
+
+  preview.innerHTML = `
+    <div class="link-preview-box">
+      <div class="link-preview-item">
+        <span class="app-icon ${catalogItem?.tone || ''}">${esc(catalogItem?.icon || '🔗')}</span>
+        <div style="flex:1;min-width:0">
+          <b style="font-size:13px;display:block">${esc(catalogItem?.name || "تطبيق من رابط")}</b>
+          <span class="package" style="font-size:10.5px">${esc(parsed.pkg)}</span>
+        </div>
+        <span class="auto-badge">${esc(parsed.source)}</span>
+      </div>
+      <button class="primary" style="width:100%" onclick="addAppFromLink()">إضافة إلى الفهرس</button>
+    </div>`;
+}
+
+function addAppFromLink(){
+  if(!linkAddState) return;
+  const { pkg, source, url, item } = linkAddState;
+  const d = detectSource(pkg);
+  data.push({
+    name: item?.name || "تطبيق من رابط",
+    pkg,
+    version: item?.version || "1.0.0",
+    kind: "user",
+    icon: item?.icon || "🔗",
+    tone: item?.tone || "",
+    saved: false,
+    source: source || d.source,
+    downloadUrl: url,
+    sourceAuto: true
+  });
+  linkAddState = null;
+  closeSheet("addAppOverlay");
+  render();
+  toast(`تمت إضافة ${item?.name || pkg}`);
+}
+
+/* --- إضافة من الفهرس/المثبتة --- */
+function addAppFromCatalog(pkg){
+  if(data.some(x => x.pkg === pkg)){
+    toast("هذا التطبيق مضاف بالفعل");
+    return;
+  }
+  const item = MOCK_CATALOG.find(x => x.pkg === pkg);
+  if(!item) return;
+  const d = detectSource(pkg);
+  data.push({
+    name: item.name,
+    pkg: item.pkg,
+    version: item.version,
+    kind: "user",
+    icon: item.icon,
+    tone: item.tone || "",
+    saved: false,
+    source: d.source,
+    downloadUrl: d.url,
+    sourceAuto: d.auto
+  });
+  closeSheet("addAppOverlay");
+  render();
+  toast(`تمت إضافة ${item.name}`);
+}
+
+/* --- تبويب الإدخال اليدوي --- */
+function onManualPkgChange(){
+  const pkg = $("#manualPkg").value.trim();
+  const hint = $("#manualPkgHint");
+  const nameField = $("#manualName");
+
+  if(!pkg){
+    hint.textContent = "يُستخدم لتعريف التطبيق بشكل فريد";
+    hint.style.color = "";
+    return;
+  }
+
+  // تحقق من الصيغة
+  if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(pkg)){
+    hint.textContent = "معرّف غير صالح — يجب أن يكون مثل com.example.app";
+    hint.style.color = "var(--danger)";
+    return;
+  }
+
+  const item = MOCK_CATALOG.find(x => x.pkg === pkg);
+  if(item){
+    hint.textContent = `✓ وجدنا في الفهرس: ${item.name}`;
+    hint.style.color = "var(--accent)";
+    if(!nameField.value.trim()) nameField.value = item.name;
+    if(!$("#manualVersion").value.trim()) $("#manualVersion").value = item.version;
+  } else {
+    hint.textContent = "غير موجود في الفهرس — أدخل الاسم يدويًا";
+    hint.style.color = "var(--muted)";
+  }
+}
+
+function addAppManual(){
+  const pkg = $("#manualPkg").value.trim();
+  const name = $("#manualName").value.trim();
+  const version = $("#manualVersion").value.trim() || "1.0.0";
+  const kind = $("#manualKind").value;
+
+  if(!pkg){ toast("أدخل معرّف الحزمة"); return; }
+  if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(pkg)){
+    toast("معرّف الحزمة غير صالح (مثال: com.example.app)"); return;
+  }
+  if(data.some(x => x.pkg === pkg)){
+    toast("معرّف الحزمة مستخدم بالفعل"); return;
+  }
+
+  const item = MOCK_CATALOG.find(x => x.pkg === pkg);
+  const d = detectSource(pkg);
+
+  data.push({
+    name: name || item?.name || "تطبيق مجهول",
+    pkg,
+    version,
+    kind,
+    icon: item?.icon || "▦",
+    tone: item?.tone || "",
+    saved: false,
+    source: d.source,
+    downloadUrl: d.url,
+    sourceAuto: d.auto
+  });
+  closeSheet("addAppOverlay");
+  render();
+  toast("تمت إضافة التطبيق");
+}
+
+/* ===== تعديل تطبيق (منفصل عن الإضافة) ===== */
+function openEditApp(pkg){
+  const a = data.find(x => x.pkg === pkg);
+  if(!a) return;
+  editingPkg = pkg;
+  $("#appEditTitle").textContent = "تعديل التطبيق";
+  $("#editAppName").value = a.name;
+  $("#editAppPkg").value = a.pkg;
+  $("#editAppVersion").value = a.version;
+  $("#editAppKind").value = a.kind;
+  $("#editAppIcon").value = a.icon;
+  $("#editAppTone").value = a.tone || "";
+  openSheet("appEditOverlay");
+}
+function saveEditApp(){
+  if(!editingPkg){ toast("خطأ"); return; }
+  const name = $("#editAppName").value.trim();
+  const pkg = $("#editAppPkg").value.trim();
+  const version = $("#editAppVersion").value.trim() || "1.0.0";
+  const kind = $("#editAppKind").value;
+  const icon = $("#editAppIcon").value.trim() || "▦";
+  const tone = $("#editAppTone").value;
+
+  if(!name){ toast("أدخل اسم التطبيق"); return; }
+  if(!pkg){ toast("أدخل معرّف الحزمة"); return; }
+  if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(pkg)){
+    toast("معرّف الحزمة غير صالح"); return;
+  }
+  if(pkg !== editingPkg && data.some(x => x.pkg === pkg)){
+    toast("معرّف الحزمة مستخدم بالفعل"); return;
+  }
+
+  const a = data.find(x => x.pkg === editingPkg);
+  if(!a){ toast("التطبيق غير موجود"); return; }
+  a.name = name;
+  a.pkg = pkg;
+  a.version = version;
+  a.kind = kind;
+  a.icon = icon;
+  a.tone = tone;
+  closeSheet("appEditOverlay");
+  render();
+  toast("تم تعديل التطبيق");
+}
+function deleteApp(){
+  if(!editingPkg) return;
+  if(!window.confirm("حذف هذا التطبيق من الفهرس؟")) return;
+  const idx = data.findIndex(x => x.pkg === editingPkg);
+  if(idx !== -1){
+    data.splice(idx, 1);
+    closeSheet("appEditOverlay");
+    closeSheet("detailOverlay");
+    render();
+    toast("تم حذف التطبيق");
+  }
+}
+
+/* ===== التحديد المتعدد ===== */
+function toggleSelectMode(){
+  selectMode = !selectMode;
+  selected.clear();
+  $("#selectModeBtn").classList.toggle("active", selectMode);
+  updateBulkBar();
+  updateFAB();
+  render();
+  if(selectMode) toast("وضع التحديد — اضغط على التطبيقات لتحديدها");
+}
+function toggleSelect(pkg){
+  if(selected.has(pkg)) selected.delete(pkg);
+  else selected.add(pkg);
+  updateBulkBar();
+  render();
+}
+function updateBulkBar(){
+  const bar = $("#bulkBar");
+  if(selectMode && selected.size > 0){
+    bar.classList.add("show");
+    navEl.classList.add("hidden");
+    $("#bulkCount").textContent = `${selected.size} محدد`;
+  } else {
+    bar.classList.remove("show");
+    navEl.classList.remove("hidden");
+  }
+}
+function updateFAB(){
+  fabEl.classList.toggle("hidden", selectMode);
+}
+function clearSelection(){
+  selected.clear();
+  selectMode = false;
+  $("#selectModeBtn").classList.remove("active");
+  updateBulkBar();
+  updateFAB();
+  render();
+}
+function bulkSave(){
+  const count = selected.size;
+  selected.forEach(pkg => {
+    const a = data.find(x => x.pkg === pkg);
+    if(a) a.saved = true;
+  });
+  clearSelection();
+  render();
+  toast(`تم حفظ ${count} تطبيق`);
+}
+function bulkBackup(){
+  const count = selected.size;
+  clearSelection();
+  toast(`سيتم نسخ ${count} تطبيق في النسخة القادمة`);
+}
+function bulkDelete(){
+  const count = selected.size;
+  if(!window.confirm(`حذف ${count} تطبيق من الفهرس؟`)) return;
+  selected.forEach(pkg => {
+    const idx = data.findIndex(x => x.pkg === pkg);
+    if(idx !== -1) data.splice(idx, 1);
+  });
+  clearSelection();
+  render();
+  toast(`تم حذف ${count} تطبيق`);
+}
+
+/* ===== الأوراق ===== */
+function openSheet(id){
+  $$(".overlay").forEach(o => o.classList.remove("show"));
+  document.getElementById(id).classList.add("show");
+  document.body.classList.add("locked");
+}
+function closeSheet(id){
+  document.getElementById(id).classList.remove("show");
+  if(!document.querySelector(".overlay.show")){
+    document.body.classList.remove("locked");
+  }
+}
+
+/* ===== المصادر ===== */
+function openSource(){ openSheet("sourceOverlay"); }
+function saveSource(){
+  const name = $("#sourceName").value.trim();
+  const url = $("#sourceUrl").value.trim();
+  const type = $("#sourceType").value;
+  if(!name || !url){ toast("أدخل الاسم والرابط أولًا"); return; }
+  const row = document.createElement("div");
+  row.className = "source-row";
+  row.innerHTML = `
+    <div class="source-main">
+      <span class="source-icon">${esc(name.charAt(0).toUpperCase())}</span>
+      <div>
+        <b>${esc(name)}</b>
+        <small>${esc(type)} · ${esc(url)}</small>
+      </div>
+    </div>
+    <span class="tag">مفعّل</span>
+  `;
+  $("#sourceList").appendChild(row);
+  $("#sourceName").value = "";
+  $("#sourceUrl").value = "";
+  closeSheet("sourceOverlay");
+  toast("تمت إضافة المصدر");
+}
+
+/* ===== الإعدادات ===== */
+function toggleSystem(){
+  showSystem = !showSystem;
+  $("#systemSwitch").setAttribute("aria-checked", String(showSystem));
+  render();
+  toast(showSystem ? "تم إظهار تطبيقات النظام" : "تم إخفاء تطبيقات النظام");
+}
+
+/* ===== التصاريح ===== */
+function togglePerm(btn){
+  const cur = btn.getAttribute("aria-checked") === "true";
+  btn.setAttribute("aria-checked", String(!cur));
+}
+
+/* ===== النسخ اليدوي ===== */
+async function createBackup(){
+  if(backupFlowRunning) return;
+  if(backedUp){ toast("النسخة محدثة بالفعل"); return; }
+  backupFlowRunning = true;
+
+  const steps = [
+    { label: "جمع بيانات الفهرس", duration: 500 },
+    { label: "ضغط الملف", duration: 600 },
+    { label: "رفع إلى Google Drive", duration: 900, sync: true },
+    { label: "التحقق من السلامة", duration: 400 }
+  ];
+
+  const stepsEl = $("#backupSteps");
+  stepsEl.classList.add("show");
+  stepsEl.innerHTML = steps.map((s, i) => `
+    <div class="step" data-step="${i}">
+      <span class="step-dot"></span>
+      <span class="step-label">${esc(s.label)}</span>
+    </div>
+  `).join("");
+
+  const btn = $("#backupBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري الإنشاء...";
+
+  for(let i = 0; i < steps.length; i++){
+    const el = stepsEl.querySelector(`[data-step="${i}"]`);
+    el.classList.add("active");
+    if(steps[i].sync) $("#syncIndicator").classList.add("show");
+    await sleep(steps[i].duration);
+    el.classList.remove("active");
+    el.classList.add("done");
+    if(steps[i].sync) $("#syncIndicator").classList.remove("show");
+  }
+
+  backedUp = true;
+  backupFlowRunning = false;
+  animateRingComplete();
+  btn.disabled = false;
+  btn.textContent = "تحديث النسخة";
+
+  toast("✅ تم إنشاء النسخة بنجاح");
+  setTimeout(() => stepsEl.classList.remove("show"), 3000);
+}
+
+function animateRingComplete(){
+  const ring = $("#backupRing");
+  ring.style.strokeDashoffset = "0";
+  $("#ringPct").textContent = "100%";
+  $("#ringLabel").textContent = "مكتملة";
+  $("#backupTitle").textContent = "تم إنشاء النسخة بنجاح";
+  $("#backupDesc").textContent = "حُفظت بيانات الفهرس والأيقونات في ملف قابل للنقل.";
+  $("#backupBtn").textContent = "تحديث النسخة";
+}
+
+/* ===== معاينة النسخة ===== */
+function showPreview(){
+  const preview = {
+    version: "1.0",
+    createdAt: new Date().toISOString(),
+    appCount: data.length,
+    apps: data.map(a => ({
+      name: a.name, pkg: a.pkg, version: a.version,
+      kind: a.kind, source: a.source, downloadUrl: a.downloadUrl
+    }))
+  };
+  const json = JSON.stringify(preview, null, 2);
+  $("#previewContent").textContent = json;
+  $("#previewAppCount").textContent = `${data.length} تطبيق`;
+  const bytes = new Blob([json]).size;
+  const sizeStr = bytes < 1024 ? bytes + " بايت" : (bytes / 1024).toFixed(1) + " KB";
+  $("#previewSize").textContent = `~${sizeStr}`;
+  openSheet("previewOverlay");
+}
+
+/* ===== النسخ التلقائي ===== */
+function toggleAutoBackup(){
+  autoBackup.enabled = !autoBackup.enabled;
+  $("#autoBackupSwitch").setAttribute("aria-checked", String(autoBackup.enabled));
+  $("#autoBackupConfig").style.display = autoBackup.enabled ? "block" : "none";
+  if(autoBackup.enabled){
+    readAutoConfig();
+    updateDriveRow();
+    computeNextRun();
+    startAutoTimer();
+    updateAutoStatus();
+    if(autoBackup.history.length) $("#autoHistoryPanel").style.display = "block";
+    toast("✅ تم تفعيل النسخ التلقائي");
+  } else {
+    stopAutoTimer();
+    toast("تم إيقاف النسخ التلقائي");
+  }
+}
+function readAutoConfig(){
+  autoBackup.destination = $("#backupDest").value;
+  autoBackup.frequency = $("#backupFrequency").value;
+  autoBackup.time = $("#backupTime").value;
+}
+function onAutoChange(){
+  if(!autoBackup.enabled) return;
+  readAutoConfig();
+  updateDriveRow();
+  computeNextRun();
+  updateAutoStatus();
+  startAutoTimer();
+}
+function updateDriveRow(){
+  const row = $("#driveAuthRow");
+  if(!row) return;
+  const needs = autoBackup.destination === "drive" || autoBackup.destination === "both";
+  row.style.display = needs ? "flex" : "none";
+  if(needs){
+    const btn = $("#driveAuthBtn");
+    if(autoBackup.driveConnected){
+      btn.textContent = "متصل ✓";
+      btn.classList.add("connected");
+    } else {
+      btn.textContent = "ربط";
+      btn.classList.remove("connected");
+    }
+  }
+}
+function toggleDriveAuth(){
+  autoBackup.driveConnected = !autoBackup.driveConnected;
+  updateDriveRow();
+  toast(autoBackup.driveConnected ? "تم ربط Google Drive (محاكاة)" : "تم فصل Google Drive");
+}
+function computeNextRun(){
+  const [h, m] = autoBackup.time.split(":").map(Number);
+  const now = new Date();
+  let next = new Date(now);
+  next.setHours(h, m, 0, 0);
+  if(next <= now){
+    next.setDate(next.getDate() + (autoBackup.frequency === "daily" ? 1 : 7));
+  }
+  autoBackup.nextRun = next;
+}
+function startAutoTimer(){
+  stopAutoTimer();
+  updateAutoStatus();
+  autoTimer = setInterval(() => {
+    if(!autoBackup.enabled) return;
+    updateAutoStatus();
+    if(autoBackup.nextRun && autoBackup.nextRun <= new Date()){
+      runAutoBackupNow(true);
+    }
+  }, 30000);
+}
+function stopAutoTimer(){
+  if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+}
+function updateAutoStatus(){
+  const lastEl = $("#lastAutoBackup");
+  const nextEl = $("#nextAutoBackup");
+  if(!lastEl) return;
+  lastEl.textContent = autoBackup.lastRun ? relativeTime(autoBackup.lastRun) : "لم تتم بعد";
+  if(!autoBackup.enabled || !autoBackup.nextRun){
+    nextEl.textContent = "—";
+  } else {
+    nextEl.textContent = relativeTime(autoBackup.nextRun);
+  }
+}
+function relativeTime(d){
+  const diffMs = d - new Date();
+  const absMin = Math.abs(diffMs) / 60000;
+  if(absMin < 1) return "الآن";
+  try {
+    const rtf = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+    if(absMin < 60) return rtf.format(Math.round(diffMs / 60000), "minute");
+    const absH = absMin / 60;
+    if(absH < 24) return rtf.format(Math.round(diffMs / 3600000), "hour");
+    return rtf.format(Math.round(diffMs / 86400000), "day");
+  } catch(e){
+    return Math.round(absMin) + " دقيقة";
+  }
+}
+function runAutoBackupNow(isTimer){
+  readAutoConfig();
+  const needs = autoBackup.destination === "drive" || autoBackup.destination === "both";
+  if(needs && !autoBackup.driveConnected){
+    toast("اربط Google Drive أولًا");
+    return;
+  }
+  const now = new Date();
+  autoBackup.lastRun = now;
+  const bytes = new Blob([JSON.stringify(data)]).size;
+  const sizeStr = bytes < 1024 ? bytes + " بايت" : (bytes / 1024).toFixed(1) + " KB";
+  autoBackup.history.unshift({
+    time: now, destination: autoBackup.destination, size: sizeStr
+  });
+  if(autoBackup.history.length > 8) autoBackup.history.pop();
+
+  animateRingComplete();
+  backedUp = true;
+  computeNextRun();
+  updateAutoStatus();
+  renderAutoHistory();
+  $("#autoHistoryPanel").style.display = "block";
+
+  toast((isTimer ? "🔔 " : "✅ ") + "نسخة تلقائية → " + destName(autoBackup.destination));
+}
+function renderAutoHistory(){
+  const el = $("#autoHistory");
+  if(!el) return;
+  if(!autoBackup.history.length){
+    el.innerHTML = '<div class="empty" style="padding:18px;font-size:11px">لا توجد نسخ تلقائية بعد</div>';
+    return;
+  }
+  el.innerHTML = autoBackup.history.map(h => {
+    let timeStr;
+    try {
+      timeStr = new Intl.DateTimeFormat("ar", { timeStyle: "short", dateStyle: "medium" }).format(h.time);
+    } catch(e){ timeStr = h.time.toLocaleString(); }
+    return `
+      <div class="history-row">
+        <div>
+          <b>${esc(h.size)}</b>
+          <small>${esc(destName(h.destination))}</small>
+        </div>
+        <small>${esc(timeStr)}</small>
+      </div>`;
+  }).join("");
+}
+
+/* ===== الوقت الحيّ ===== */
+function updateLiveTime(){
+  const el = $("#heroFoot");
+  if(!el) return;
+  const diff = Math.floor((Date.now() - lastUpdate.getTime()) / 60000);
+  let text;
+  if(diff < 1) text = "الآن";
+  else if(diff < 60) text = `منذ ${diff} دقيقة`;
+  else {
+    const h = Math.floor(diff / 60);
+    if(h < 24) text = `منذ ${h} ساعة`;
+    else text = `منذ ${Math.floor(h / 24)} يوم`;
+  }
+  el.innerHTML = `<span class="dot" aria-hidden="true"></span> آخر تحديث محلي · ${text}`;
+}
+setInterval(updateLiveTime, 30000);
+
+/* ===== Toast ===== */
+let toastTimer;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ===== التنقل ===== */
+$$(".nav").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if(selectMode) clearSelection();
+    $$(".nav").forEach(x => x.classList.toggle("active", x === btn));
+    $$(".page").forEach(p => p.classList.toggle("active", p.id === btn.dataset.page));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if(btn.dataset.page === "home"){
+      showSkeletonBriefly(render);
+    }
+  });
+});
+
+/* ===== الفلاتر ===== */
+$$(".chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    filter = btn.dataset.filter;
+    $$(".chip").forEach(x => x.classList.toggle("active", x === btn));
+    render();
+  });
+});
+
+/* ===== البحث ===== */
+searchEl.addEventListener("input", render);
+clearBtn.addEventListener("click", () => {
+  searchEl.value = "";
+  render();
+  searchEl.focus();
+});
+
+/* ===== Escape ===== */
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    $$(".overlay.show").forEach(o => closeSheet(o.id));
+    if(selectMode) clearSelection();
+  }
+});
+
+/* ===== تشغيل ===== */
+render();
+updateAutoStatus();
+renderAutoHistory();
+updateLiveTime();
+</script>
+</body>
+</html>
