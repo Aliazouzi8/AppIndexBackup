@@ -585,7 +585,7 @@ class MainActivity : Activity() {
     private fun showAddSourceDialog(existing: SourceEntry? = null, detected: LinkAnalysis? = null) {
         val name = EditText(this).apply {
             hint = "مثال: متجري الخاص"
-            setText(existing?.name ?: detected?.sourceName.orEmpty())
+            setText(existing?.name ?: (detected?.sourceName ?: detected?.host).orEmpty())
         }
         val url = EditText(this).apply {
             hint = "https://example.com"
@@ -657,7 +657,7 @@ class MainActivity : Activity() {
 
     private fun associateSourceWithApp(sourceName: String) {
         queryExecutor.execute {
-            val apps = database.listApps()
+            val apps = database.listApps().filter { it.isPresent && !it.isSystemApp }
             mainHandler.post {
                 if (apps.isEmpty()) {
                     toast("افحص التطبيقات أولًا")
