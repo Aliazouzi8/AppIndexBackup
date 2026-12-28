@@ -215,8 +215,8 @@ class MainActivity : Activity() {
                 intArrayOf(0xFF104F49.toInt(), 0xFF18776C.toInt())
             ).apply { cornerRadius = dp(25).toFloat() }
         }
-        hero.addView(textView("●  ملخص الفهرس", 11f, 0xFFD1E7E1.toInt(), true), matchWrap())
-        hero.addView(textView("كل تطبيقاتك في مكان واحد.", 22f, Color.WHITE, true),
+        hero.addView(textView("نظرة عامة", 11f, 0xFF9FD8CB.toInt(), true), matchWrap())
+        hero.addView(textView("فهرسك في لمحة", 22f, Color.WHITE, true),
             LinearMatchWrap().apply { topMargin = dp(9) })
         hero.addView(textView("بيانات وأيقونات فقط · دون ملفات APK", 10f, 0xFFD3E8E3.toInt()),
             LinearMatchWrap().apply { topMargin = dp(5) })
@@ -236,37 +236,19 @@ class MainActivity : Activity() {
         hero.addView(heroAction, LinearMatchWrap().apply { topMargin = dp(14) })
         content.addView(hero, LinearMatchWrap().apply { bottomMargin = dp(13) })
 
-        content.addView(textView("اختصارات", 16f, COLOR_TEXT, true),
-            LinearMatchWrap().apply { bottomMargin = dp(9); topMargin = dp(7) })
-        val shortcuts = listOf(
-            Triple("تحديد مصدر تطبيق", "ألصق رابط التطبيق", "analyze"),
-            Triple("النسخ الاحتياطي", "حفظ أو استيراد الفهرس", "backup")
-        )
-        val shortcutRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        shortcuts.forEach { (title, desc, target) ->
-            val card = panel(title, desc).apply {
-                isClickable = true
-                setOnClickListener { showPage(target) }
-            }
-            shortcutRow.addView(card, LinearLayout.LayoutParams(0, dp(100), 1f).apply {
-                marginStart = dp(5); marginEnd = dp(5)
-            })
-        }
-        content.addView(shortcutRow, LinearMatchWrap().apply { bottomMargin = dp(12) })
-
         val recentHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        recentHeader.addView(textView("التطبيقات الأخيرة", 16f, COLOR_TEXT, true),
+        recentHeader.addView(textView("التطبيقات", 17f, COLOR_TEXT, true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val viewAll = TextView(this).apply {
-            text = "عرض الكل"
+            text = "إضافة تطبيق"
             textSize = 11f
             setTextColor(COLOR_PRIMARY)
             setPadding(dp(8), dp(5), dp(8), dp(5))
-            setOnClickListener { showPage("apps") }
+            setOnClickListener { openAddApp() }
         }
         recentHeader.addView(viewAll, wrapParams())
         content.addView(recentHeader, LinearMatchWrap().apply { bottomMargin = dp(9) })
