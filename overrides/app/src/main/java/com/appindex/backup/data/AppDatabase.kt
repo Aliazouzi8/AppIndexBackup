@@ -295,6 +295,13 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         return writableDatabase.update("apps", values, "package_name = ?", arrayOf(packageName)) > 0
     }
 
+    @Synchronized
+    fun renameSource(oldName: String, newName: String): Int {
+        if (oldName.isBlank() || newName.isBlank() || oldName == newName) return 0
+        val values = ContentValues().apply { put("source", newName) }
+        return writableDatabase.update("apps", values, "source = ?", arrayOf(oldName))
+    }
+
     private fun scalar(sql: String, args: Array<String>? = null): Int {
         readableDatabase.rawQuery(sql, args).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getInt(0) else 0
