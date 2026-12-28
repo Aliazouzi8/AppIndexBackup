@@ -5,6 +5,7 @@ on:
     branches: [aistudio-v3-uploaded]
     paths:
       - '.github/source-archive/AppIndexBackup-AIStudio-V3.zip'
+      - '.github/workflows/build-v3.yml'
   workflow_dispatch:
 
 permissions:
