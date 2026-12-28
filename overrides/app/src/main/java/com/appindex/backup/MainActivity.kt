@@ -68,6 +68,7 @@ class MainActivity : Activity() {
     private var activeFilter = FILTER_ALL
     private var currentQuery = ""
     private var favoritePackageNames: Set<String> = emptySet()
+    private var lastBackupInfo: TextView? = null
     private var currentOffset = 0
     private var totalMatches = 0
     private var hasMore = false
@@ -346,8 +347,9 @@ class MainActivity : Activity() {
         root.addView(search, LinearMatchWrap().apply { bottomMargin = dp(9) })
         searchInput = search
         val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        activeFilter = if (showSystemApps) FILTER_ALL else FILTER_USER
-        addFilterChip(filters, "تطبيقات المستخدم", FILTER_USER)
+        activeFilter = FILTER_ALL
+        currentQuery = ""
+        addFilterChip(filters, "تطبيقاتي", FILTER_USER)
         addFilterChip(filters, "الكل", FILTER_ALL)
         addFilterChip(filters, "المحفوظة", FILTER_SAVED)
         addFilterChip(filters, "النظام", FILTER_SYSTEM)
@@ -410,21 +412,48 @@ class MainActivity : Activity() {
 
     private fun buildBackupPage(): View {
         val content = pageColumn()
-        content.addView(heading("النسخ الاحتياطي", "إدارة أرشيف بيانات التطبيقات دون ملفات APK."), matchWrap())
-        content.addView(panel("محتويات النسخة", "أسماء التطبيقات، أسماء الحزم، الإصدارات، المعلومات المتاحة، والأيقونات. لا يتم نسخ ملفات APK."),
-            LinearMatchWrap().apply { bottomMargin = dp(12) })
-        val scan = actionButton("فحص التطبيقات الآن", COLOR_PRIMARY, Color.WHITE) { scanNow() }
-        scanButton = scan
-        content.addView(scan, LinearMatchWrap().apply { bottomMargin = dp(8) })
-        val import = actionButton("استيراد ملف .lcapps", COLOR_SOFT, COLOR_PRIMARY) { chooseImportFile() }
+        content.addView(heading("النسخ الاحتياطي", "حماية بيانات الفهرس ونقلها بين الأجهزة."), matchWrap())
+        content.addView(panel("نسخة الفهرس", "تتضمن النسخة معلومات التطبيقات وأيقوناتها فقط، ولا تتضمن ملفات APK."),
+            LinearMatchWrap().apply { bottomMargin = dp(11) })
+        val create = actionButton("إنشاء نسخة احتياطية", COLOR_PRIMARY, Color.WHITE) { chooseExportFile() }
+        exportButton = create
+        content.addView(create, LinearMatchWrap().apply { bottomMargin = dp(9) })
+        val importExport = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val import = actionButton("استيراد نسخة", COLOR_SOFT, COLOR_PRIMARY) { chooseImportFile() }
         importButton = import
-        content.addView(import, LinearMatchWrap().apply { bottomMargin = dp(8) })
-        val export = actionButton("تصدير نسخة ZIP / .lcapps", COLOR_SOFT, COLOR_PRIMARY) { chooseExportFile() }
-        exportButton = export
-        content.addView(export, LinearMatchWrap().apply { bottomMargin = dp(14) })
-        statusText = textView("جاهز لإدارة النسخ الاحتياطية.", 11f, COLOR_MUTED)
-        content.addView(statusText, matchWrap())
+        val exportAgain = actionButton("تصدير نسخة", COLOR_SOFT, COLOR_PRIMARY) { chooseExportFile() }
+        importExport.addView(import, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(5) })
+        importExport.addView(exportAgain, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(5) })
+        content.addView(importExport, LinearMatchWrap().apply { bottomMargin = dp(12) })
+        content.addView(panel("فحص التطبيقات", "قارن التطبيقات المثبتة مع الفهرس واكتشف التطبيقات الجديدة أو التي تغير إصدارها."),
+            LinearMatchWrap().apply { bottomMargin = dp(9) })
+        val scan = actionButton("فحص التطبيقات الآن", COLOR_SOFT, COLOR_PRIMARY) { scanNow() }
+        scanButton = scan
+        content.addView(scan, LinearMatchWrap().apply { bottomMargin = dp(13) })
+        content.addView(textView("آخر نسخة احتياطية", 13f, COLOR_TEXT, true),
+            LinearMatchWrap().apply { bottomMargin = dp(6) })
+        lastBackupInfo = textView("", 11f, COLOR_MUTED)
+        lastBackupInfo?.setPadding(dp(13), dp(13), dp(13), dp(13))
+        lastBackupInfo?.background = rounded(Color.WHITE, dp(15))
+        content.addView(lastBackupInfo, matchWrap())
+        refreshBackupStatus()
+        statusText = textView("جاهز لإدارة النسخ الاحتياطية.", 10.5f, COLOR_MUTED)
+        content.addView(statusText, LinearMatchWrap().apply { topMargin = dp(11) })
         return scrollPage(content)
+    }
+
+    private fun refreshBackupStatus() {
+        val time = getSharedPreferences("backup_history", MODE_PRIVATE).getLong("last_backup_at", 0L)
+        val count = getSharedPreferences("backup_history", MODE_PRIVATE).getInt("last_backup_count", 0)
+        lastBackupInfo?.text = if (time <= 0L) {
+            "لا توجد نسخة احتياطية منشأة بعد."
+        } else {
+            "آخر تصدير: " + SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).format(Date(time)) +
+                "\nالسجلات: " + count + "\nالمحتوى: بيانات وأيقونات فقط"
+        }
     }
 
     private fun buildSourcesPage(): View {
@@ -986,11 +1015,13 @@ class MainActivity : Activity() {
     }
 
     private fun setBusy(busy: Boolean) {
-        scanButton.isEnabled = !busy
-        importButton.isEnabled = !busy
-        exportButton.isEnabled = !busy
-        scanButton.text = if (busy) "جارٍ الفحص…" else "فحص الآن"
-        scanButton.alpha = if (busy) 0.72f else 1f
+        if (::scanButton.isInitialized) {
+            scanButton.isEnabled = !busy
+            scanButton.text = if (busy) "جارٍ الفحص…" else "فحص الآن"
+            scanButton.alpha = if (busy) 0.72f else 1f
+        }
+        if (::importButton.isInitialized) importButton.isEnabled = !busy
+        if (::exportButton.isInitialized) exportButton.isEnabled = !busy
     }
 
     private fun chooseImportFile() {
@@ -1028,7 +1059,10 @@ class MainActivity : Activity() {
                             setBusy(false)
                             refreshSummary()
                             loadApps(reset = true)
+                            getSharedPreferences("backup_history", MODE_PRIVATE).edit()
+                                .putLong("last_import_at", System.currentTimeMillis()).apply()
                             statusText.text = "استيراد مكتمل · " + result.imported + " جديد · " + result.duplicates + " موجود · " + result.icons + " أيقونة"
+                            refreshBackupStatus()
                             toast("تم استيراد الأرشيف")
                         }
                     }
@@ -1036,7 +1070,11 @@ class MainActivity : Activity() {
                         val count = BackupArchiveExporter(applicationContext).exportTo(uri)
                         runOnUiThread {
                             setBusy(false)
+                            getSharedPreferences("backup_history", MODE_PRIVATE).edit()
+                                .putLong("last_backup_at", System.currentTimeMillis())
+                                .putInt("last_backup_count", count).apply()
                             statusText.text = "تم تصدير " + count + " سجلًا مع الأيقونات المتاحة، دون ملفات APK."
+                            refreshBackupStatus()
                             toast("اكتمل التصدير")
                         }
                     }
