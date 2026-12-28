@@ -45,7 +45,12 @@ jobs:
           sdkmanager_bin="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -x "$sdkmanager_bin"
           yes | "$sdkmanager_bin" --licenses >/dev/null || true
-          "$sdkmanager_bin" "platforms;android-37"
+          "$sdkmanager_bin" "platforms;android-37.0"
+          sdk_root="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [[ -d "$sdk_root/platforms/android-37.0" && ! -e "$sdk_root/platforms/android-37" ]]; then
+            ln -s android-37.0 "$sdk_root/platforms/android-37"
+          fi
+          test -d "$sdk_root/platforms/android-37"
 
       - name: Extract the complete native project
         id: source
