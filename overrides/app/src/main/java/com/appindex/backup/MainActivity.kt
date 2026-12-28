@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         buildBottomNavigation()
-        if (page == "apps") loadApps(reset = true)
+        if (page == "apps" || page == "home") loadApps(reset = true)
         if (page == "home" || page == "backup") refreshSummary()
     }
 
@@ -202,8 +202,10 @@ class MainActivity : Activity() {
         }
 
     private fun buildHomePage(): View {
+        activeFilter = FILTER_ALL
+        currentQuery = ""
         val content = pageColumn()
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         content.addView(heading("لوحة التحكم", "نظرة سريعة على فهرس التطبيقات ومصادرها."), matchWrap())
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -213,49 +215,110 @@ class MainActivity : Activity() {
                 intArrayOf(0xFF104F49.toInt(), 0xFF18776C.toInt())
             ).apply { cornerRadius = dp(25).toFloat() }
         }
-        hero.addView(textView("●  لوحة إدارة التطبيقات", 11f, 0xFFD1E7E1.toInt(), true), matchWrap())
+        hero.addView(textView("●  ملخص الفهرس", 11f, 0xFFD1E7E1.toInt(), true), matchWrap())
         hero.addView(textView("كل تطبيقاتك في مكان واحد.", 22f, Color.WHITE, true),
-            LinearMatchWrap().apply { topMargin = dp(12) })
-        hero.addView(textView("تابع الفهرس ومصادر التطبيقات ونسخ بياناتها من واجهة واحدة.", 11f, 0xFFD3E8E3.toInt()),
+            LinearMatchWrap().apply { topMargin = dp(9) })
+        hero.addView(textView("بيانات وأيقونات فقط · دون ملفات APK", 10f, 0xFFD3E8E3.toInt()),
             LinearMatchWrap().apply { topMargin = dp(5) })
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(0, dp(18), 0, 0)
+            setPadding(0, dp(17), 0, 0)
         }
         totalValue = homeMetric(stats, "كل السجلات")
-        installedValue = homeMetric(stats, "مثبتة")
-        savedValue = homeMetric(stats, "محفوظة")
+        installedValue = homeMetric(stats, "مثبتة الآن")
+        savedValue = homeMetric(stats, "مفضلة")
         hero.addView(stats, matchWrap())
-        content.addView(hero, LinearMatchWrap().apply { bottomMargin = dp(12) })
+        val heroAction = actionButton("تحليل رابط التطبيق  ←", Color.WHITE, COLOR_PRIMARY_DARK) {
+            showPage("analyze")
+        }
+        heroAction.textSize = 11f
+        hero.addView(heroAction, LinearMatchWrap().apply { topMargin = dp(14) })
+        content.addView(hero, LinearMatchWrap().apply { bottomMargin = dp(13) })
 
         content.addView(textView("اختصارات", 16f, COLOR_TEXT, true),
-            LinearMatchWrap().apply { bottomMargin = dp(9); topMargin = dp(9) })
+            LinearMatchWrap().apply { bottomMargin = dp(9); topMargin = dp(7) })
         val shortcuts = listOf(
-            Triple("تحليل رابط تطبيق", "تعرف على المصدر من الرابط", "analyze"),
-            Triple("إدارة المصادر", "إضافة متجر أو مستودع", "sources"),
-            Triple("نسخة احتياطية", "استيراد أو تصدير الفهرس", "backup"),
-            Triple("قائمة التطبيقات", "بحث وتصفية التفاصيل", "apps")
+            Triple("تحديد مصدر تطبيق", "ألصق رابط التطبيق", "analyze"),
+            Triple("النسخ الاحتياطي", "حفظ أو استيراد الفهرس", "backup")
         )
-        shortcuts.chunked(2).forEach { group ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            group.forEach { (title, desc, target) ->
-                val card = panel(title, desc).apply {
-                    isClickable = true
-                    setOnClickListener { showPage(target) }
-                }
-                row.addView(card, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
-                    marginStart = dp(5); marginEnd = dp(5); bottomMargin = dp(9)
-                })
+        val shortcutRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        shortcuts.forEach { (title, desc, target) ->
+            val card = panel(title, desc).apply {
+                isClickable = true
+                setOnClickListener { showPage(target) }
             }
-            content.addView(row, matchWrap())
+            shortcutRow.addView(card, LinearLayout.LayoutParams(0, dp(100), 1f).apply {
+                marginStart = dp(5); marginEnd = dp(5)
+            })
         }
-        content.addView(panel("حالة التخزين", "تُحفظ معلومات التطبيقات وأيقوناتها محليًا. لا يتضمن الأرشيف ملفات APK."),
-            LinearMatchWrap().apply { topMargin = dp(3) })
+        content.addView(shortcutRow, LinearMatchWrap().apply { bottomMargin = dp(12) })
+
+        val recentHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        recentHeader.addView(textView("التطبيقات الأخيرة", 16f, COLOR_TEXT, true),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val viewAll = TextView(this).apply {
+            text = "عرض الكل"
+            textSize = 11f
+            setTextColor(COLOR_PRIMARY)
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            setOnClickListener { showPage("apps") }
+        }
+        recentHeader.addView(viewAll, wrapParams())
+        content.addView(recentHeader, LinearMatchWrap().apply { bottomMargin = dp(9) })
+
+        searchInput = EditText(this).apply {
+            textSize = 13f
+            setSingleLine(true)
+            hint = "ابحث عن تطبيق أو حزمة..."
+            setTextColor(COLOR_TEXT)
+            setHintTextColor(COLOR_HINT)
+            setPadding(dp(14), dp(9), dp(14), dp(9))
+            background = rounded(Color.WHITE, dp(15))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        content.addView(searchInput, LinearMatchWrap().apply { bottomMargin = dp(7) })
+        val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        addFilterChip(filters, "الكل", FILTER_ALL)
+        addFilterChip(filters, "تطبيقاتي", FILTER_USER)
+        addFilterChip(filters, "محفوظة", FILTER_SAVED)
+        addFilterChip(filters, "النظام", FILTER_SYSTEM)
+        content.addView(filters, LinearMatchWrap().apply { bottomMargin = dp(8) })
+        resultText = textView("— نتيجة", 10f, COLOR_MUTED)
+        content.addView(resultText, LinearMatchWrap().apply { bottomMargin = dp(6) })
+        listView = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            dividerHeight = dp(8)
+            cacheColorHint = Color.TRANSPARENT
+            isVerticalScrollBarEnabled = false
+            selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            isNestedScrollingEnabled = false
+        }
+        listAdapter = AppsAdapter()
+        listView.adapter = listAdapter
+        content.addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(430)))
+        footerText = textView(" ", 10f, COLOR_MUTED)
+        footerText.gravity = Gravity.CENTER
+        content.addView(footerText, matchWrap())
+        statusText = textView("الفهرس المحلي جاهز.", 10f, COLOR_MUTED)
+        content.addView(statusText, LinearMatchWrap().apply { topMargin = dp(5) })
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchRunnable?.let(mainHandler::removeCallbacks)
+                val task = Runnable { currentQuery = s?.toString().orEmpty(); loadApps(true) }
+                searchRunnable = task
+                mainHandler.postDelayed(task, SEARCH_DEBOUNCE_MS)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
         scroll.addView(content)
         return scroll
     }
-
     private fun homeMetric(parent: LinearLayout, label: String): TextView {
         val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val value = textView("—", 22f, Color.WHITE, true)
@@ -561,16 +624,22 @@ class MainActivity : Activity() {
         val offset = if (reset) 0 else currentOffset
         pageLoading = true
         val query = currentQuery
-        val filter = activeFilter
+        val filter = when {
+            activeFilter == FILTER_SYSTEM && !showSystemApps -> FILTER_USER
+            activeFilter == FILTER_SAVED && !showSystemApps -> "saved_user"
+            activeFilter == FILTER_ALL && !showSystemApps -> FILTER_USER
+            else -> activeFilter
+        }
+        val pageLimit = if (currentPage == "home") HOME_PAGE_SIZE else PAGE_SIZE
         queryExecutor.execute {
             val total = database.countAppsPage(query, filter)
-            val page = database.listAppsPage(query, filter, PAGE_SIZE, offset)
+            val page = database.listAppsPage(query, filter, pageLimit, offset)
             runOnUiThread {
                 if (isFinishing || isDestroyed || generation != listGeneration) return@runOnUiThread
                 if (reset) listAdapter.submit(page) else listAdapter.append(page)
                 totalMatches = total
                 currentOffset = offset + page.size
-                hasMore = currentOffset < totalMatches
+                hasMore = currentPage != "home" && currentOffset < totalMatches
                 pageLoading = false
                 resultText.text = totalMatches.toString() + " نتيجة"
                 footerText.text = when {
@@ -876,6 +945,7 @@ class MainActivity : Activity() {
         private const val REQUEST_IMPORT = 401
         private const val REQUEST_EXPORT = 402
         private const val PAGE_SIZE = 36
+        private const val HOME_PAGE_SIZE = 6
         private const val SEARCH_DEBOUNCE_MS = 280L
         private const val PROGRESS_STEP = 24
         private const val ICON_TARGET_PX = 128
