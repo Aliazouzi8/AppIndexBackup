@@ -29,6 +29,8 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -590,16 +592,30 @@ class MainActivity : Activity() {
             setText(existing?.url ?: detected?.let { "https://" + it.host }.orEmpty())
             inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
-        val type = EditText(this).apply {
-            hint = "نوع المصدر"
-            setText(existing?.type ?: detected?.sourceType.orEmpty())
+        val typeOptions = mutableListOf(
+            "متجر تطبيقات",
+            "مستودع مفتوح المصدر",
+            "موقع المطور الرسمي",
+            "موقع تحميل تطبيقات",
+            "مصدر آخر"
+        )
+        val selectedType = existing?.type ?: detected?.sourceType.orEmpty()
+        if (selectedType.isNotBlank() && selectedType !in typeOptions) typeOptions.add(0, selectedType)
+        val type = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, typeOptions).also {
+                it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            setSelection(typeOptions.indexOf(selectedType).coerceAtLeast(0))
+            background = rounded(Color.WHITE, dp(12))
+            setPadding(dp(9), dp(4), dp(9), dp(4))
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(2))
             addView(name)
             addView(url)
-            addView(type)
+            addView(textView("نوع المصدر", 10f, COLOR_MUTED), LinearMatchWrap().apply { topMargin = dp(8) })
+            addView(type, LinearMatchWrap().apply { topMargin = dp(4) })
         }
         val dialog = AlertDialog.Builder(this).setTitle(if (existing == null) "إضافة مصدر" else "تعديل المصدر")
             .setView(box)
@@ -621,7 +637,7 @@ class MainActivity : Activity() {
                     toast("هذا النطاق مسجل بالفعل")
                     return@setOnClickListener
                 }
-                val item = SourceEntry(newName, parsed.toString(), type.text.toString().trim().ifBlank { "مصدر آخر" }, true, existing?.builtIn ?: false)
+                val item = SourceEntry(newName, parsed.toString(), type.selectedItem?.toString()?.ifBlank { "مصدر آخر" } ?: "مصدر آخر", true, existing?.builtIn ?: false)
                 if (existing == null) entries.add(item)
                 else {
                     val index = entries.indexOfFirst { it.url == existing.url && it.name == existing.name }
