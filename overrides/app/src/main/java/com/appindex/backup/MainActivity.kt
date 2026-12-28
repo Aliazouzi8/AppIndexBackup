@@ -644,6 +644,9 @@ class MainActivity : Activity() {
                     if (index >= 0) entries[index] = item
                 }
                 saveSourceEntries(entries)
+                if (existing != null && existing.name != item.name) {
+                    queryExecutor.execute { database.renameSource(existing.name, item.name) }
+                }
                 dialog.dismiss()
                 showPage("sources")
                 if (detected != null) associateSourceWithApp(item.name)
