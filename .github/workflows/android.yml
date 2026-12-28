@@ -74,6 +74,8 @@ jobs:
 
       - name: Launch native app and capture UI on Android 15 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: yes
         with:
           api-level: 35
           target: aosp_atd
@@ -81,8 +83,6 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 1200
           disable-animations: true
-          env:
-            ANDROID_I_WANT_MY_TCG: yes
           script: |
             set -euo pipefail
             apk="$(find "${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug" -maxdepth 1 -name '*.apk' -print -quit)"
