@@ -83,10 +83,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         database = AppDatabase(this)
-        window.statusBarColor = 0xFFF3F6F5.toInt()
-        window.navigationBarColor = 0xFFF3F6F5.toInt()
+        window.statusBarColor = 0xFF0B1513.toInt()
+        window.navigationBarColor = 0xFF0B1513.toInt()
         @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        window.decorView.systemUiVisibility = 0
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         buildScreen()
@@ -125,11 +125,10 @@ class MainActivity : Activity() {
     private fun buildBottomNavigation() {
         bottomNavigation.removeAllViews()
         val items = listOf(
-            Triple("home", "⌂", "الرئيسية"),
-            Triple("apps", "▦", "التطبيقات"),
-            Triple("analyze", "↗", "تحليل رابط"),
+            Triple("home", "▦", "التطبيقات"),
+            Triple("backup", "⬡", "النسخ"),
             Triple("sources", "⌁", "المصادر"),
-            Triple("settings", "⚙", "المزيد")
+            Triple("settings", "⚙", "الإعدادات")
         )
         items.forEach { (page, symbol, label) ->
             val item = LinearLayout(this).apply {
@@ -154,18 +153,18 @@ class MainActivity : Activity() {
         currentPage = page
         screenHost.removeAllViews()
         val view = when (page) {
-            "apps" -> buildAppsPage()
+            "apps" -> buildHomePage()
             "sources" -> buildSourcesPage()
             "backup" -> buildBackupPage()
             "settings" -> buildSettingsPage()
-            "analyze" -> buildAnalyzePage()
+            "analyze" -> buildHomePage()
             else -> buildHomePage()
         }
         screenHost.addView(view, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         buildBottomNavigation()
-        if (page == "apps") loadApps(reset = true)
+        if (page == "apps" || page == "home") loadApps(reset = true)
         if (page == "home" || page == "backup") refreshSummary()
     }
 
@@ -195,7 +194,7 @@ class MainActivity : Activity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
-            background = rounded(Color.WHITE, dp(19))
+            background = rounded(COLOR_SURFACE, dp(19))
             elevation = dp(1).toFloat()
             addView(textView(title, 13f, COLOR_TEXT, true), matchWrap())
             addView(textView(description, 11f, COLOR_MUTED).apply {
@@ -279,7 +278,7 @@ class MainActivity : Activity() {
             setTextColor(COLOR_TEXT)
             setHintTextColor(COLOR_HINT)
             setPadding(dp(14), dp(9), dp(14), dp(9))
-            background = rounded(Color.WHITE, dp(15))
+            background = rounded(COLOR_SURFACE_2, dp(15))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         content.addView(searchInput, LinearMatchWrap().apply { bottomMargin = dp(7) })
@@ -339,7 +338,7 @@ class MainActivity : Activity() {
             setTextColor(COLOR_TEXT)
             setHintTextColor(COLOR_HINT)
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = rounded(Color.WHITE, dp(15))
+            background = rounded(COLOR_SURFACE_2, dp(15))
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
@@ -421,7 +420,7 @@ class MainActivity : Activity() {
             LinearMatchWrap().apply { bottomMargin = dp(6) })
         lastBackupInfo = textView("", 11f, COLOR_MUTED)
         lastBackupInfo?.setPadding(dp(13), dp(13), dp(13), dp(13))
-        lastBackupInfo?.background = rounded(Color.WHITE, dp(15))
+        lastBackupInfo?.background = rounded(COLOR_SURFACE, dp(15))
         content.addView(lastBackupInfo, matchWrap())
         refreshBackupStatus()
         statusText = textView("جاهز لإدارة النسخ الاحتياطية.", 10.5f, COLOR_MUTED)
@@ -1145,7 +1144,7 @@ class MainActivity : Activity() {
         fun detailCell(caption: String, value: String): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = rounded(Color.WHITE, dp(13))
+            background = rounded(COLOR_SURFACE_2, dp(13))
             addView(textView(caption, 9f, COLOR_MUTED), matchWrap())
             addView(textView(value, 11f, COLOR_TEXT, true), LinearMatchWrap().apply { topMargin = dp(5) })
         }
@@ -1314,7 +1313,7 @@ class MainActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
                     setPadding(dp(11), dp(10), dp(11), dp(10))
-                    background = rounded(Color.WHITE, dp(15))
+                    background = rounded(COLOR_SURFACE, dp(15))
                 }
                 val icon = ImageView(this@MainActivity).apply {
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -1486,17 +1485,19 @@ class MainActivity : Activity() {
             "android.permission.REQUEST_INSTALL_PACKAGES"
         )
 
-        private const val COLOR_BACKGROUND = 0xFFF3F6F5.toInt()
-        private const val COLOR_PRIMARY = 0xFF14665E.toInt()
-        private const val COLOR_PRIMARY_DARK = 0xFF104F49.toInt()
-        private const val COLOR_TINT = 0xFFE7F2EF.toInt()
-        private const val COLOR_SOFT = 0xFFF0F6F4.toInt()
-        private const val COLOR_TEXT = 0xFF172B29.toInt()
-        private const val COLOR_MUTED = 0xFF788783.toInt()
-        private const val COLOR_HINT = 0xFFA5B2AE.toInt()
-        private const val COLOR_SUCCESS = 0xFF24785A.toInt()
-        private const val COLOR_SUCCESS_BG = 0xFFE6F3EC.toInt()
-        private const val COLOR_WARNING = 0xFF9A6A23.toInt()
-        private const val COLOR_WARNING_BG = 0xFFFBF1DF.toInt()
+        private const val COLOR_BACKGROUND = 0xFF0B1513.toInt()
+        private const val COLOR_SURFACE = 0xFF13211F.toInt()
+        private const val COLOR_SURFACE_2 = 0xFF192A26.toInt()
+        private const val COLOR_PRIMARY = 0xFF3EE6A8.toInt()
+        private const val COLOR_PRIMARY_DARK = 0xFF062019.toInt()
+        private const val COLOR_TINT = 0xFF1C4D43.toInt()
+        private const val COLOR_SOFT = 0xFF1A302B.toInt()
+        private const val COLOR_TEXT = 0xFFE8F3EF.toInt()
+        private const val COLOR_MUTED = 0xFF8AA39D.toInt()
+        private const val COLOR_HINT = 0xFF6B817C.toInt()
+        private const val COLOR_SUCCESS = 0xFF3EE6A8.toInt()
+        private const val COLOR_SUCCESS_BG = 0xFF173B31.toInt()
+        private const val COLOR_WARNING = 0xFFE8B86A.toInt()
+        private const val COLOR_WARNING_BG = 0xFF3A2D1A.toInt()
     }
 }
