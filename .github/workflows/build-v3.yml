@@ -3,6 +3,8 @@ name: Build AppIndexBackup AI Studio V3
 on:
   push:
     branches: [aistudio-v3-uploaded]
+    paths:
+      - '.github/source-archive/AppIndexBackup-AIStudio-V3.zip'
   workflow_dispatch:
 
 permissions:
