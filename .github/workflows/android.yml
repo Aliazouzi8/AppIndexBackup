@@ -68,7 +68,10 @@ jobs:
           mkdir -p extracted
           unzip -q "$archive" -d extracted
 
-          settings_file="$(find extracted -type f \\( -name 'settings.gradle.kts' -o -name 'settings.gradle' \\) -print -quit)"
+          settings_file="$(find extracted -type f -name 'settings.gradle.kts' -print -quit)"
+          if [[ -z "$settings_file" ]]; then
+            settings_file="$(find extracted -type f -name 'settings.gradle' -print -quit)"
+          fi
           if [[ -z "$settings_file" ]]; then
             echo "::error::The Gradle settings entry exists in the ZIP but was not extracted"
             find extracted -maxdepth 8 -type f | sort | head -n 150
