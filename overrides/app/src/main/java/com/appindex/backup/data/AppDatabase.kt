@@ -37,10 +37,13 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
                 created_at INTEGER NOT NULL
             )""".trimIndent()
         )
+        db.execSQL("CREATE TABLE favorite_apps (package_name TEXT PRIMARY KEY NOT NULL, created_at INTEGER NOT NULL)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Database changes must be additive and versioned in future releases.
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS favorite_apps (package_name TEXT PRIMARY KEY NOT NULL, created_at INTEGER NOT NULL)")
+        }
     }
 
     @Synchronized
@@ -200,8 +203,10 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         when (filter) {
+            "user" -> clauses += "is_system_app = 0"
             "installed" -> clauses += "is_present = 1"
-            "saved" -> clauses += "is_present = 0"
+            "saved" -> clauses += "EXISTS (SELECT 1 FROM favorite_apps f WHERE f.package_name = apps.package_name)"
+            "saved_user" -> clauses += "is_system_app = 0 AND EXISTS (SELECT 1 FROM favorite_apps f WHERE f.package_name = apps.package_name)"
             "system" -> clauses += "is_system_app = 1"
         }
         val trimmed = query.trim()
@@ -228,8 +233,10 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         when (filter) {
+            "user" -> clauses += "is_system_app = 0"
             "installed" -> clauses += "is_present = 1"
-            "saved" -> clauses += "is_present = 0"
+            "saved" -> clauses += "EXISTS (SELECT 1 FROM favorite_apps f WHERE f.package_name = apps.package_name)"
+            "saved_user" -> clauses += "is_system_app = 0 AND EXISTS (SELECT 1 FROM favorite_apps f WHERE f.package_name = apps.package_name)"
             "system" -> clauses += "is_system_app = 1"
         }
         val trimmed = query.trim()
@@ -248,15 +255,55 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
     fun counts(): Triple<Int, Int, Int> {
         val total = scalar("SELECT COUNT(*) FROM apps")
         val installed = scalar("SELECT COUNT(*) FROM apps WHERE is_present = 1")
-        val savedOnly = scalar("SELECT COUNT(*) FROM apps WHERE is_present = 0")
+        val savedOnly = scalar("SELECT COUNT(*) FROM favorite_apps")
         return Triple(total, installed, savedOnly)
     }
 
     @Synchronized
     fun eventCount(): Int = scalar("SELECT COUNT(*) FROM change_events")
 
-    private fun scalar(sql: String): Int {
-        readableDatabase.rawQuery(sql, null).use { cursor ->
+    @Synchronized
+    fun isFavorite(packageName: String): Boolean =
+        scalar("SELECT COUNT(*) FROM favorite_apps WHERE package_name = ?", arrayOf(packageName)) > 0
+
+    @Synchronized
+    fun setFavorite(packageName: String, favorite: Boolean) {
+        val db = writableDatabase
+        if (favorite) {
+            val values = ContentValues().apply {
+                put("package_name", packageName)
+                put("created_at", System.currentTimeMillis())
+            }
+            db.insertWithOnConflict("favorite_apps", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        } else {
+            db.delete("favorite_apps", "package_name = ?", arrayOf(packageName))
+        }
+    }
+
+    @Synchronized
+    fun favoritePackages(): Set<String> {
+        val result = linkedSetOf<String>()
+        readableDatabase.rawQuery("SELECT package_name FROM favorite_apps ORDER BY created_at DESC", null).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.getString(0)
+        }
+        return result
+    }
+
+    @Synchronized
+    fun updateSource(packageName: String, source: String): Boolean {
+        val values = ContentValues().apply { put("source", source) }
+        return writableDatabase.update("apps", values, "package_name = ?", arrayOf(packageName)) > 0
+    }
+
+    @Synchronized
+    fun renameSource(oldName: String, newName: String): Int {
+        if (oldName.isBlank() || newName.isBlank() || oldName == newName) return 0
+        val values = ContentValues().apply { put("source", newName) }
+        return writableDatabase.update("apps", values, "source = ?", arrayOf(oldName))
+    }
+
+    private fun scalar(sql: String, args: Array<String>? = null): Int {
+        readableDatabase.rawQuery(sql, args).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getInt(0) else 0
         }
     }
@@ -311,6 +358,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
 
     companion object {
         private const val DATABASE_NAME = "app-index.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
     }
 }

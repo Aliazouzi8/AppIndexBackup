@@ -2,10 +2,16 @@ name: Android build
 
 on:
   push:
+    branches: [main, native-ui-v2]
+  pull_request:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: appindexbackup-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -13,6 +19,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,4 +72,54 @@ jobs:
         with:
           name: AppIndexBackup-debug-apk
           path: ${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Launch native app and capture UI on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: yes
+        with:
+          api-level: 35
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 1200
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            apk="$(find "${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug" -maxdepth 1 -name '*.apk' -print -quit)"
+            test -f "$apk"
+            aapt_bin="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name aapt | sort -V | tail -n1)"
+            test -x "$aapt_bin"
+            app_id="$("$aapt_bin" dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n1)"
+            test -n "$app_id"
+            timeout 300 bash -c 'until adb shell service check package | grep -q found; do sleep 2; done'
+            timeout 300 bash -c 'until adb shell service check activity | grep -q found; do sleep 2; done'
+            adb install -r "$apk"
+            adb shell monkey -p "$app_id" 1
+            sleep 7
+            mkdir -p "$GITHUB_WORKSPACE/ui-smoke"
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/home.png"
+            screen_size="$(adb shell wm size | sed -n 's/.*size: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n1)"
+            screen_width="$(echo "$screen_size" | awk '{print $1}')"
+            screen_height="$(echo "$screen_size" | awk '{print $2}')"
+            nav_y=$((screen_height - 160))
+            adb shell input tap $((screen_width * 7 / 10)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/apps.png"
+            adb shell input tap $((screen_width / 2)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/analyze.png"
+            adb shell input tap $((screen_width * 3 / 10)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/sources.png"
+            adb shell input tap $((screen_width / 10)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/settings.png"
+
+      - name: Upload Android UI smoke screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIndexBackup-ui-smoke-screenshots
+          path: ui-smoke/*.png
           if-no-files-found: error
