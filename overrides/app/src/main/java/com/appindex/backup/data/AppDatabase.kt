@@ -200,6 +200,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         when (filter) {
+            "user" -> clauses += "is_system_app = 0"
             "installed" -> clauses += "is_present = 1"
             "saved" -> clauses += "is_present = 0"
             "system" -> clauses += "is_system_app = 1"
@@ -228,6 +229,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         when (filter) {
+            "user" -> clauses += "is_system_app = 0"
             "installed" -> clauses += "is_present = 1"
             "saved" -> clauses += "is_present = 0"
             "system" -> clauses += "is_system_app = 1"
