@@ -73,6 +73,11 @@ jobs:
           if ! grep -q '^import androidx.compose.ui.platform.testTag$' "$target"; then
             sed -i '/^import androidx.compose.ui.platform.LocalDensity$/a import androidx.compose.ui.platform.testTag' "$target"
           fi
+          launcher="app/src/main/res/drawable/ic_launcher_foreground.xml"
+          if grep -q "app_icon_foreground_1798461923199" "$launcher"; then
+            sed -i "s/app_icon_foreground_1798461923199/ic_nav_apps/g" "$launcher"
+          fi
+          grep -q "@drawable/ic_nav_apps" "$launcher"
 
       - name: Prepare debug signing key required by supplied Gradle configuration
         working-directory: ${{ steps.source.outputs.project_dir }}
