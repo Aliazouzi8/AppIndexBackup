@@ -63,6 +63,60 @@ jobs:
           test -f "$RUNNER_TEMP/appindexbackup-v3/app/build.gradle.kts"
           echo "project_dir=$RUNNER_TEMP/appindexbackup-v3" >> "$GITHUB_OUTPUT"
 
+      - name: Patch missing Compose testTag import in supplied V3 source
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="app/src/main/java/com/example/ui/screens/BackupScreen.kt"
+          grep -q 'Modifier.testTag' "$target"
+          if ! grep -q '^import androidx.compose.ui.platform.testTag        working-directory: ${{ steps.source.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f debug.keystore ]]; then
+            keytool -genkeypair -noprompt -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          chmod +x gradlew
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Build debug APK
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verify APK output and checksum
+        id: apk
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          test -s "$apk"
+          echo "apk_path=$PWD/$apk" >> "$GITHUB_OUTPUT"
+          sha256sum "$apk"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIndexBackup-AIStudio-V3-debug-apk
+          path: ${{ steps.apk.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 14
+ "$target"; then
+            sed -i '/^import androidx.compose.ui.platform.LocalDensity$/a import androidx.compose.ui.platform.testTag' "$target"
+          fi
+
       - name: Prepare debug signing key required by supplied Gradle configuration
         working-directory: ${{ steps.source.outputs.project_dir }}
         shell: bash
