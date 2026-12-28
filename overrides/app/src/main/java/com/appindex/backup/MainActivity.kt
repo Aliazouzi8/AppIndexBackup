@@ -67,6 +67,7 @@ class MainActivity : Activity() {
 
     private var activeFilter = FILTER_ALL
     private var currentQuery = ""
+    private var favoritePackageNames: Set<String> = emptySet()
     private var currentOffset = 0
     private var totalMatches = 0
     private var hasMore = false
@@ -78,8 +79,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         database = AppDatabase(this)
-        window.statusBarColor = COLOR_BACKGROUND
-        window.navigationBarColor = COLOR_BACKGROUND
+        window.statusBarColor = 0xFFF3F6F5.toInt()
+        window.navigationBarColor = 0xFFF3F6F5.toInt()
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -803,7 +804,7 @@ class MainActivity : Activity() {
                 showSystemApps = checked
                 getSharedPreferences("app_ui", MODE_PRIVATE).edit().putBoolean("show_system_apps", checked).apply()
                 activeFilter = if (checked) FILTER_ALL else FILTER_USER
-                if (currentPage == "apps") loadApps(true)
+                if (currentPage == "apps" || currentPage == "home") loadApps(true)
             }
         }
         val card = panel("عرض التطبيقات", "تُخفى تطبيقات النظام افتراضيًا لتسهيل تصفح تطبيقات المستخدم.")
@@ -843,6 +844,11 @@ class MainActivity : Activity() {
             setTextColor(if (activeFilter == filter) Color.WHITE else COLOR_MUTED)
             tag = filter
             setOnClickListener {
+                if (filter == FILTER_SYSTEM && !showSystemApps) {
+                    toast("فعّل إظهار تطبيقات النظام من الإعدادات أولًا")
+                    showPage("settings")
+                    return@setOnClickListener
+                }
                 if (activeFilter != filter) {
                     activeFilter = filter
                     refreshFilterChips(parent)
@@ -882,6 +888,7 @@ class MainActivity : Activity() {
         queryExecutor.execute {
             val counts = database.counts()
             val events = database.eventCount()
+            favoritePackageNames = database.favoritePackages()
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 totalValue.text = counts.first.toString()
@@ -919,8 +926,10 @@ class MainActivity : Activity() {
         queryExecutor.execute {
             val total = database.countAppsPage(query, filter)
             val page = database.listAppsPage(query, filter, pageLimit, offset)
+            val favorites = database.favoritePackages()
             runOnUiThread {
                 if (isFinishing || isDestroyed || generation != listGeneration) return@runOnUiThread
+                favoritePackageNames = favorites
                 if (reset) listAdapter.submit(page) else listAdapter.append(page)
                 totalMatches = total
                 currentOffset = offset + page.size
@@ -1043,25 +1052,118 @@ class MainActivity : Activity() {
     }
 
     private fun showAppDetails(app: AppRecord) {
-        val details = app.packageName + "\n\n" +
-            "الإصدار: " + app.versionName.ifBlank { "غير معروف" } + " (" + app.versionCode.ifBlank { "—" } + ")\n" +
-            "النوع: " + (if (app.isSystemApp) "تطبيق نظام" else "تطبيق مستخدم") + "\n" +
-            "الحالة: " + (if (app.isPresent) "مثبت على الجهاز" else "محفوظ في الفهرس فقط") + "\n" +
-            "أول ظهور: " + formatDate(app.firstSeenAt) + "\n" +
-            "آخر تحديث: " + formatDate(app.lastUpdatedAt) + "\n\n" +
-            "يتم حفظ المعلومات والأيقونة فقط، ولا يتم حفظ ملف APK."
+        val favorite = database.isFavorite(app.packageName)
+        val source = app.source.takeIf { it.isNotBlank() && it != "local" && it != "lcapps" } ?: "غير معروف"
+        val details = buildString {
+            append("اسم الحزمة: ").append(app.packageName)
+            append("\nالإصدار: ").append(app.versionName.ifBlank { "غير معروف" })
+            append(" (").append(app.versionCode.ifBlank { "—" }).append(")")
+            append("\nالنوع: ").append(if (app.isSystemApp) "تطبيق نظام" else "تطبيق مستخدم")
+            append("\nالحالة: ").append(if (app.isPresent) "مثبت على الجهاز" else "محفوظ في الفهرس فقط")
+            append("\nالمصدر: ").append(source)
+            append("\nأول ظهور: ").append(formatDate(app.firstSeenAt))
+            append("\nآخر تحديث: ").append(formatDate(app.lastUpdatedAt))
+            append("\n\nيحفظ التطبيق المعلومات والأيقونة فقط، ولا يحفظ ملف APK.")
+        }
         AlertDialog.Builder(this)
             .setTitle(app.appName)
             .setMessage(details)
-            .setNeutralButton("إدارة الصلاحيات") { _, _ ->
-                val settings = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = android.net.Uri.parse("package:" + app.packageName)
+            .setNeutralButton(if (favorite) "إزالة من المفضلة" else "إضافة للمفضلة") { _, _ ->
+                queryExecutor.execute {
+                    database.setFavorite(app.packageName, !favorite)
+                    favoritePackageNames = database.favoritePackages()
+                    mainHandler.post {
+                        refreshSummary()
+                        if (currentPage == "apps" || currentPage == "home") loadApps(true)
+                        toast(if (favorite) "تمت الإزالة من المفضلة" else "أضيف التطبيق إلى المفضلة")
+                    }
                 }
-                runCatching { startActivity(settings) }.onFailure { toast("تعذر فتح إعدادات التطبيق") }
             }
-            .setPositiveButton("إغلاق", null)
+            .setNegativeButton("الصلاحيات") { _, _ -> showAppPermissions(app) }
+            .setPositiveButton("إدارة الصلاحيات") { _, _ -> openAppSystemSettings(app.packageName) }
             .show()
     }
+
+    private fun openAppSystemSettings(packageName: String) {
+        val settings = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+        }
+        runCatching { startActivity(settings) }.onFailure { toast("تعذر فتح إعدادات هذا التطبيق") }
+    }
+
+    private fun showAppPermissions(app: AppRecord) {
+        val requested = linkedSetOf<String>()
+        runCatching {
+            val array = org.json.JSONObject(app.extraJson).optJSONArray("permissions")
+            if (array != null) for (i in 0 until array.length()) {
+                val permission = array.optString(i)
+                if (permission.startsWith("android.permission.")) requested += permission
+            }
+        }
+        val common = listOf(
+            "android.permission.CAMERA",
+            "android.permission.RECORD_AUDIO",
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.READ_CONTACTS",
+            "android.permission.READ_CALENDAR",
+            "android.permission.READ_SMS",
+            "android.permission.READ_PHONE_STATE",
+            "android.permission.READ_MEDIA_IMAGES",
+            "android.permission.READ_MEDIA_VIDEO",
+            "android.permission.READ_MEDIA_AUDIO",
+            "android.permission.READ_EXTERNAL_STORAGE",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.SYSTEM_ALERT_WINDOW",
+            "android.permission.MANAGE_EXTERNAL_STORAGE",
+            "android.permission.WRITE_SETTINGS",
+            "android.permission.PACKAGE_USAGE_STATS"
+        )
+        val all = (common + requested).distinct()
+        val lines = all.map { permission ->
+            val label = permissionLabelArabic(permission)
+            val state = when {
+                permission !in requested -> "لم يطلبها التطبيق"
+                !app.isPresent -> "غير قابل للتحقق؛ التطبيق غير مثبت"
+                permission in SPECIAL_PERMISSIONS -> "وصول خاص؛ راجع إعدادات Android"
+                runCatching { packageManager.checkPermission(permission, app.packageName) == android.content.pm.PackageManager.PERMISSION_GRANTED }.getOrDefault(false) -> "ممنوحة"
+                else -> "غير ممنوحة أو لم يوافق عليها المستخدم"
+            }
+            "$label\n$state"
+        }
+        val body = if (lines.isEmpty()) "لا توجد معلومات صلاحيات محفوظة لهذا التطبيق."
+            else lines.joinToString("\n\n")
+        AlertDialog.Builder(this)
+            .setTitle("صلاحيات " + app.appName)
+            .setMessage(body + "\n\nقد تختلف تفاصيل بعض الصلاحيات الخاصة حسب إصدار Android والشركة المصنّعة. افتح إعدادات التطبيق للتغيير.")
+            .setPositiveButton("إدارة الصلاحيات") { _, _ -> openAppSystemSettings(app.packageName) }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun permissionLabelArabic(permission: String): String {
+        val key = permission.removePrefix("android.permission.")
+        return when {
+            key.contains("CAMERA") -> "الكاميرا"
+            key.contains("RECORD_AUDIO") -> "الميكروفون"
+            key.contains("LOCATION") -> "الموقع"
+            key.contains("CONTACTS") -> "جهات الاتصال"
+            key.contains("CALENDAR") -> "التقويم"
+            key.contains("SMS") -> "الرسائل"
+            key.contains("PHONE") || key.contains("CALL") -> "الهاتف والمكالمات"
+            key.contains("MEDIA_IMAGES") || key.contains("READ_IMAGES") -> "الصور"
+            key.contains("MEDIA_VIDEO") || key.contains("READ_VIDEO") -> "الفيديو"
+            key.contains("MEDIA_AUDIO") || key.contains("READ_AUDIO") -> "الملفات الصوتية"
+            key.contains("STORAGE") -> "الملفات والتخزين"
+            key.contains("NOTIFICATION") -> "الإشعارات"
+            key.contains("OVERLAY") -> "الظهور فوق التطبيقات"
+            key.contains("WRITE_SETTINGS") -> "تعديل إعدادات النظام"
+            key.contains("USAGE_STATS") -> "الوصول إلى إحصاءات الاستخدام"
+            key.contains("INSTALL_PACKAGES") -> "طلب تثبيت تطبيقات"
+            else -> key.replace('_', ' ').lowercase(Locale.ROOT)
+        }
+    }
+
 
     private fun formatDate(value: Long): String =
         if (value <= 0L) "—" else SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Date(value))
@@ -1137,9 +1239,10 @@ class MainActivity : Activity() {
             holder.name.text = app.appName.ifBlank { app.packageName }
             holder.packageName.text = app.packageName
             holder.version.text = app.versionName.ifBlank { "إصدار غير محدد" } + " · " + (if (app.isSystemApp) "نظام" else "مستخدم")
-            holder.badge.text = if (app.isPresent) "مثبت" else "محفوظ"
-            holder.badge.setTextColor(if (app.isPresent) COLOR_SUCCESS else COLOR_WARNING)
-            holder.badge.background = rounded(if (app.isPresent) COLOR_SUCCESS_BG else COLOR_WARNING_BG, dp(10))
+            val favorite = favoritePackageNames.contains(app.packageName)
+            holder.badge.text = if (favorite) "مفضّل" else if (app.isPresent) "مثبت" else "مؤرشف"
+            holder.badge.setTextColor(if (favorite || app.isPresent) COLOR_SUCCESS else COLOR_WARNING)
+            holder.badge.background = rounded(if (favorite || app.isPresent) COLOR_SUCCESS_BG else COLOR_WARNING_BG, dp(10))
             bindIcon(holder.icon, app)
             row.setOnClickListener { showAppDetails(app) }
             return row
@@ -1259,15 +1362,22 @@ class MainActivity : Activity() {
         private const val FILTER_INSTALLED = "installed"
         private const val FILTER_SAVED = "saved"
         private const val FILTER_SYSTEM = "system"
+        private val SPECIAL_PERMISSIONS = setOf(
+            "android.permission.SYSTEM_ALERT_WINDOW",
+            "android.permission.MANAGE_EXTERNAL_STORAGE",
+            "android.permission.WRITE_SETTINGS",
+            "android.permission.PACKAGE_USAGE_STATS",
+            "android.permission.REQUEST_INSTALL_PACKAGES"
+        )
 
-        private const val COLOR_BACKGROUND = 0xFFF4F6F8.toInt()
-        private const val COLOR_PRIMARY = 0xFF17665F.toInt()
-        private const val COLOR_PRIMARY_DARK = 0xFF123E43.toInt()
-        private const val COLOR_TINT = 0xFFE0EFEB.toInt()
-        private const val COLOR_SOFT = 0xFFF0F4F3.toInt()
-        private const val COLOR_TEXT = 0xFF1B2A37.toInt()
-        private const val COLOR_MUTED = 0xFF71808C.toInt()
-        private const val COLOR_HINT = 0xFF9AA6AF.toInt()
+        private const val COLOR_BACKGROUND = 0xFFF3F6F5.toInt()
+        private const val COLOR_PRIMARY = 0xFF14665E.toInt()
+        private const val COLOR_PRIMARY_DARK = 0xFF104F49.toInt()
+        private const val COLOR_TINT = 0xFFE7F2EF.toInt()
+        private const val COLOR_SOFT = 0xFFF0F6F4.toInt()
+        private const val COLOR_TEXT = 0xFF172B29.toInt()
+        private const val COLOR_MUTED = 0xFF788783.toInt()
+        private const val COLOR_HINT = 0xFFA5B2AE.toInt()
         private const val COLOR_SUCCESS = 0xFF24785A.toInt()
         private const val COLOR_SUCCESS_BG = 0xFFE6F3EC.toInt()
         private const val COLOR_WARNING = 0xFF9A6A23.toInt()
