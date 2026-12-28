@@ -178,7 +178,7 @@ class MainActivity : Activity() {
 
     private fun scrollPage(content: View): ScrollView = ScrollView(this).apply {
         isFillViewport = true
-        addView(content, FrameLayout.LayoutParams(
+        addView(content, ScrollView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
     }
