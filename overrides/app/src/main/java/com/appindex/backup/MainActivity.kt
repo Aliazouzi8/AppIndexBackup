@@ -163,6 +163,28 @@ class MainActivity : Activity() {
         screenHost.addView(view, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
+        if (page == "home") {
+            val add = TextView(this).apply {
+                text = "+"
+                textSize = 30f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF062019.toInt())
+                setTypeface(typeface, Typeface.BOLD)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(COLOR_PRIMARY)
+                }
+                elevation = dp(10).toFloat()
+                isClickable = true
+                isFocusable = true
+                contentDescription = "إضافة تطبيق"
+                setOnClickListener { openAddApp() }
+            }
+            screenHost.addView(add, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.BOTTOM or Gravity.END).apply {
+                marginEnd = dp(22)
+                bottomMargin = dp(22)
+            })
+        }
         buildBottomNavigation()
         if (page == "apps" || page == "home") loadApps(reset = true)
         if (page == "home" || page == "backup") refreshSummary()
