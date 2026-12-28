@@ -428,43 +428,225 @@ class MainActivity : Activity() {
 
     private fun buildSourcesPage(): View {
         val content = pageColumn()
-        content.addView(heading("مصادر التطبيقات", "سجل المتاجر والمستودعات ومواقع المطورين."), matchWrap())
-        content.addView(panel("إدارة المصادر", "أضف مصدرًا واحفظ اسمه ورابطه ونوعه. ربط المصدر بتطبيق وتثبيت التطبيقات تلقائيًا سيبقيان منفصلين عن هذه المرحلة."),
-            LinearMatchWrap().apply { bottomMargin = dp(10) })
-        val prefs = getSharedPreferences("app_sources", MODE_PRIVATE)
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(4)); background = rounded(Color.WHITE, dp(18)) }
-        val defaults = listOf("Google Play|https://play.google.com|متجر تطبيقات", "F-Droid|https://f-droid.org|مستودع مفتوح المصدر", "GitHub|https://github.com|مستودع برمجي")
-        val stored = prefs.getStringSet("items", defaults.toSet())?.toList().orEmpty().sorted()
-        stored.forEach { entry ->
-            val parts = entry.split("|")
-            if (parts.size >= 3) {
-                val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), dp(10), dp(5), dp(10)) }
-                row.addView(textView(parts[0], 13f, COLOR_TEXT, true), matchWrap())
-                row.addView(textView(parts[1], 10f, COLOR_MUTED), LinearMatchWrap().apply { topMargin = dp(3) })
-                row.addView(textView(parts[2], 9f, COLOR_PRIMARY), LinearMatchWrap().apply { topMargin = dp(3) })
-                list.addView(row, matchWrap())
-                list.addView(View(this).apply { setBackgroundColor(0xFFE7EEEB.toInt()) },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+        content.addView(heading("مصادر التطبيقات", "المتاجر والمواقع التي يمكن ربط التطبيقات بها وتوثيق مصدرها."), matchWrap())
+        content.addView(panel("مصادر التطبيقات", "يمكنك تفعيل المصدر أو تعطيله، أو ربطه بتطبيق من الفهرس. حفظ المصدر لا يعني تنزيل التطبيق أو تثبيته."),
+            LinearMatchWrap().apply { bottomMargin = dp(11) })
+        val sourceList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(4), dp(14), dp(4))
+            background = rounded(Color.WHITE, dp(18))
+            elevation = dp(1).toFloat()
+        }
+        val entries = readSourceEntries()
+        if (entries.isEmpty()) {
+            sourceList.addView(textView("لا توجد مصادر بعد.", 11f, COLOR_MUTED).apply {
+                setPadding(dp(8), dp(15), dp(8), dp(15))
+            }, matchWrap())
+        } else {
+            entries.forEachIndexed { index, source ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    setPadding(dp(3), dp(10), dp(3), dp(10))
+                    isClickable = true
+                    setOnClickListener { showSourceActions(source) }
+                }
+                val logo = TextView(this).apply {
+                    text = source.name.firstOrNull()?.uppercaseChar()?.toString() ?: "↗"
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    setTextColor(COLOR_PRIMARY)
+                    background = rounded(COLOR_TINT, dp(12))
+                }
+                row.addView(logo, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(10) })
+                val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                details.addView(textView(source.name, 12.5f, COLOR_TEXT, true), matchWrap())
+                details.addView(textView(Uri.parse(source.url).host.orEmpty(), 9.5f, COLOR_MUTED),
+                    LinearMatchWrap().apply { topMargin = dp(3) })
+                row.addView(details, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                val state = textView(if (source.enabled) "مفعّل" else "متوقف", 9f,
+                    if (source.enabled) COLOR_PRIMARY else COLOR_MUTED, true)
+                state.setPadding(dp(8), dp(5), dp(8), dp(5))
+                state.background = rounded(if (source.enabled) COLOR_TINT else 0xFFF0F1F2.toInt(), dp(9))
+                row.addView(state, wrapParams())
+                sourceList.addView(row, matchWrap())
+                if (index != entries.lastIndex) {
+                    sourceList.addView(View(this).apply { setBackgroundColor(0xFFE7EEEB.toInt()) },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+                }
             }
         }
-        content.addView(list, matchWrap())
-        val add = actionButton("＋ إضافة مصدر", COLOR_PRIMARY, Color.WHITE) {
-            val name = EditText(this).apply { hint = "اسم المصدر" }
-            val url = EditText(this).apply { hint = "https://example.com"; inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI }
-            val type = EditText(this).apply { hint = "نوع المصدر" }
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(2)); addView(name); addView(url); addView(type) }
-            AlertDialog.Builder(this).setTitle("إضافة مصدر").setView(box)
-                .setNegativeButton("إلغاء", null)
-                .setPositiveButton("حفظ") { _, _ ->
-                    val n = name.text.toString().trim(); val u = url.text.toString().trim(); val t = type.text.toString().trim().ifBlank { "مصدر آخر" }
-                    if (n.isNotBlank() && u.startsWith("http")) {
-                        val next = prefs.getStringSet("items", defaults.toSet()).orEmpty().toMutableSet()
-                        next.add("$n|$u|$t"); prefs.edit().putStringSet("items", next).apply(); showPage("sources")
-                    } else toast("أدخل اسمًا ورابط HTTP صالحًا")
-                }.show()
-        }
+        content.addView(sourceList, matchWrap())
+        val add = actionButton("＋ إضافة مصدر يدويًا", COLOR_PRIMARY, Color.WHITE) { showAddSourceDialog() }
         content.addView(add, LinearMatchWrap().apply { topMargin = dp(12) })
+        content.addView(panel("مصادر مكتشفة من الروابط", "عند تحليل رابط معروف يمكنك ربطه بتطبيق من الفهرس. ويمكنك تسجيل موقع غير معروف يدويًا ثم ربطه."),
+            LinearMatchWrap().apply { topMargin = dp(13) })
         return scrollPage(content)
+    }
+
+    private fun defaultSourceEntries(): List<SourceEntry> = listOf(
+        SourceEntry("Google Play", "https://play.google.com", "متجر تطبيقات", true, true),
+        SourceEntry("F-Droid", "https://f-droid.org", "مستودع مفتوح المصدر", true, true),
+        SourceEntry("GitHub", "https://github.com", "مستودع برمجي / صفحة إصدار", true, true),
+        SourceEntry("APKMirror", "https://apkmirror.com", "موقع تطبيقات", true, true),
+        SourceEntry("APKPure", "https://apkpure.com", "موقع تطبيقات", true, true),
+        SourceEntry("Uptodown", "https://uptodown.com", "متجر تطبيقات", true, true),
+        SourceEntry("Huawei AppGallery", "https://appgallery.huawei.com", "متجر تطبيقات", true, true),
+        SourceEntry("Samsung Galaxy Store", "https://galaxystore.samsung.com", "متجر تطبيقات", true, true),
+        SourceEntry("Amazon Appstore", "https://amazon.com", "متجر تطبيقات", true, true)
+    )
+
+    private fun readSourceEntries(): MutableList<SourceEntry> {
+        val prefs = getSharedPreferences("app_sources", MODE_PRIVATE)
+        val raw = prefs.getString("sources_json", null)
+        if (raw.isNullOrBlank()) {
+            val defaults = defaultSourceEntries().toMutableList()
+            saveSourceEntries(defaults)
+            return defaults
+        }
+        return runCatching {
+            val array = org.json.JSONArray(raw)
+            MutableList(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                SourceEntry(
+                    name = item.optString("name"),
+                    url = item.optString("url"),
+                    type = item.optString("type", "مصدر آخر"),
+                    enabled = item.optBoolean("enabled", true),
+                    builtIn = item.optBoolean("builtIn", false)
+                )
+            }.filter { it.name.isNotBlank() && it.url.isNotBlank() }.toMutableList()
+        }.getOrElse { defaultSourceEntries().toMutableList() }
+    }
+
+    private fun saveSourceEntries(entries: List<SourceEntry>) {
+        val array = org.json.JSONArray()
+        entries.forEach { source ->
+            array.put(org.json.JSONObject().apply {
+                put("name", source.name)
+                put("url", source.url)
+                put("type", source.type)
+                put("enabled", source.enabled)
+                put("builtIn", source.builtIn)
+            })
+        }
+        getSharedPreferences("app_sources", MODE_PRIVATE).edit()
+            .putString("sources_json", array.toString()).apply()
+    }
+
+    private fun showSourceActions(source: SourceEntry) {
+        val actions = mutableListOf(
+            "ربط تطبيق بهذا المصدر",
+            if (source.enabled) "تعطيل المصدر" else "تفعيل المصدر",
+            "تعديل بيانات المصدر"
+        )
+        if (!source.builtIn) actions += "حذف المصدر"
+        AlertDialog.Builder(this)
+            .setTitle(source.name)
+            .setItems(actions.toTypedArray()) { _, which ->
+                when (actions[which]) {
+                    "ربط تطبيق بهذا المصدر" -> associateSourceWithApp(source.name)
+                    "تعطيل المصدر", "تفعيل المصدر" -> {
+                        val entries = readSourceEntries()
+                        val index = entries.indexOfFirst { it.url == source.url && it.name == source.name }
+                        if (index >= 0) {
+                            entries[index] = entries[index].copy(enabled = !entries[index].enabled)
+                            saveSourceEntries(entries)
+                            showPage("sources")
+                        }
+                    }
+                    "تعديل بيانات المصدر" -> showAddSourceDialog(source)
+                    "حذف المصدر" -> AlertDialog.Builder(this)
+                        .setMessage("حذف المصدر من القائمة؟ لن يتم حذف سجل التطبيقات المرتبط به.")
+                        .setNegativeButton("إلغاء", null)
+                        .setPositiveButton("حذف") { _, _ ->
+                            saveSourceEntries(readSourceEntries().filterNot { it.name == source.name && it.url == source.url })
+                            showPage("sources")
+                        }.show()
+                }
+            }.setNegativeButton("إغلاق", null).show()
+    }
+
+    private fun showAddSourceDialog(existing: SourceEntry? = null, detected: LinkAnalysis? = null) {
+        val name = EditText(this).apply {
+            hint = "مثال: متجري الخاص"
+            setText(existing?.name ?: detected?.sourceName.orEmpty())
+        }
+        val url = EditText(this).apply {
+            hint = "https://example.com"
+            setText(existing?.url ?: detected?.let { "https://" + it.host }.orEmpty())
+            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val type = EditText(this).apply {
+            hint = "نوع المصدر"
+            setText(existing?.type ?: detected?.sourceType.orEmpty())
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(2))
+            addView(name)
+            addView(url)
+            addView(type)
+        }
+        val dialog = AlertDialog.Builder(this).setTitle(if (existing == null) "إضافة مصدر" else "تعديل المصدر")
+            .setView(box)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("حفظ", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val newName = name.text.toString().trim()
+                val rawUrl = url.text.toString().trim()
+                val parsed = runCatching { Uri.parse(if (rawUrl.contains("://")) rawUrl else "https://$rawUrl") }.getOrNull()
+                val host = parsed?.host?.lowercase(Locale.ROOT)
+                if (newName.isBlank() || host.isNullOrBlank() || parsed?.scheme !in listOf("http", "https")) {
+                    toast("أدخل اسمًا ورابط HTTP أو HTTPS صالحًا")
+                    return@setOnClickListener
+                }
+                val entries = readSourceEntries()
+                if (entries.any { it.url != existing?.url && Uri.parse(it.url).host.equals(host, true) }) {
+                    toast("هذا النطاق مسجل بالفعل")
+                    return@setOnClickListener
+                }
+                val item = SourceEntry(newName, parsed.toString(), type.text.toString().trim().ifBlank { "مصدر آخر" }, true, existing?.builtIn ?: false)
+                if (existing == null) entries.add(item)
+                else {
+                    val index = entries.indexOfFirst { it.url == existing.url && it.name == existing.name }
+                    if (index >= 0) entries[index] = item
+                }
+                saveSourceEntries(entries)
+                dialog.dismiss()
+                showPage("sources")
+                if (detected != null) associateSourceWithApp(item.name)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun associateSourceWithApp(sourceName: String) {
+        queryExecutor.execute {
+            val apps = database.listApps()
+            mainHandler.post {
+                if (apps.isEmpty()) {
+                    toast("افحص التطبيقات أولًا")
+                    return@post
+                }
+                val labels = apps.map { it.appName + "  ·  " + it.packageName }.toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("ربط $sourceName بتطبيق")
+                    .setItems(labels) { _, which ->
+                        val selected = apps[which]
+                        queryExecutor.execute {
+                            val changed = database.updateSource(selected.packageName, sourceName)
+                            mainHandler.post {
+                                toast(if (changed) "تم ربط المصدر بـ${selected.appName}" else "تعذر تحديث مصدر التطبيق")
+                                if (currentPage == "apps" || currentPage == "home") loadApps(true)
+                            }
+                        }
+                    }.setNegativeButton("إلغاء", null).show()
+            }
+        }
     }
 
     private fun buildAnalyzePage(): View {
@@ -860,6 +1042,25 @@ class MainActivity : Activity() {
             return row
         }
     }
+
+    private data class SourceEntry(
+        val name: String,
+        val url: String,
+        val type: String,
+        val enabled: Boolean = true,
+        val builtIn: Boolean = false
+    )
+
+    private data class LinkAnalysis(
+        val url: String,
+        val host: String,
+        val sourceName: String?,
+        val sourceType: String,
+        val packageName: String,
+        val repository: String,
+        val isKnown: Boolean,
+        val isShort: Boolean
+    )
 
     private data class RowHolder(
         val icon: ImageView,
