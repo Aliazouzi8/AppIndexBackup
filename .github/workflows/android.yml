@@ -66,3 +66,46 @@ jobs:
           name: AppIndexBackup-debug-apk
           path: ${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Launch native app and capture UI on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            apk="$(find "${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug" -maxdepth 1 -name '*.apk' -print -quit)"
+            test -f "$apk"
+            app_id="$(aapt dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n1)"
+            test -n "$app_id"
+            adb install -r "$apk"
+            adb shell monkey -p "$app_id" 1
+            sleep 7
+            mkdir -p "$GITHUB_WORKSPACE/ui-smoke"
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/home.png"
+            screen_size="$(adb shell wm size | sed -n 's/.*size: \\([0-9]*\\)x\\([0-9]*\\).*/\\1 \\2/p' | tail -n1)"
+            screen_width="$(echo "$screen_size" | awk '{print $1}')"
+            screen_height="$(echo "$screen_size" | awk '{print $2}')"
+            nav_y=$((screen_height - 160))
+            adb shell input tap $((screen_width * 7 / 10)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/apps.png"
+            adb shell input tap $((screen_width / 2)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/analyze.png"
+            adb shell input tap $((screen_width * 3 / 10)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/sources.png"
+            adb shell input tap $((screen_width / 10)) "$nav_y"
+            sleep 2
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/settings.png"
+
+      - name: Upload Android UI smoke screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIndexBackup-ui-smoke-screenshots
+          path: ui-smoke/*.png
+          if-no-files-found: error
