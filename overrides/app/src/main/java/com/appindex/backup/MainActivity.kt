@@ -88,8 +88,6 @@ class MainActivity : Activity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         buildScreen()
-        refreshSummary()
-        loadApps(reset = true)
 
         // Existing inventories are refreshed by package broadcasts and WorkManager.
         // A full scan on every launch made the previous version unnecessarily slow.
@@ -118,7 +116,6 @@ class MainActivity : Activity() {
         screenHost = findViewById(R.id.screenHost)
         bottomNavigation = findViewById(R.id.bottomNavigation)
         showSystemApps = getSharedPreferences("app_ui", MODE_PRIVATE).getBoolean("show_system_apps", false)
-        buildAppsPage()
         buildBottomNavigation()
         showPage("home")
     }
@@ -842,7 +839,13 @@ class MainActivity : Activity() {
         content.addView(card, LinearMatchWrap().apply { bottomMargin = dp(10) })
         content.addView(panel("الخصوصية", "الفهرس محلي. لا يتم رفع قائمة التطبيقات إلى خادم خارجي من خلال وظائف النسخ الأساسية."),
             LinearMatchWrap().apply { bottomMargin = dp(10) })
-        content.addView(panel("الصلاحيات", "يمكن فتح صفحة إعدادات كل تطبيق من تفاصيله. لا يستطيع التطبيق منح أو سحب صلاحيات التطبيقات الأخرى مباشرة."),
+        content.addView(panel("الصلاحيات", "يعرض التطبيق الصلاحيات المطلوبة وحالتها قدر الإمكان، ثم يفتح شاشة إعدادات Android لتغييرها. لا يستطيع منح أو سحب صلاحيات تطبيق آخر مباشرة."),
+            LinearMatchWrap().apply { bottomMargin = dp(10) })
+        val version = runCatching {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull().orEmpty()
+        content.addView(panel("حول AppIndexBackup", "تطبيق Android أصلي لإدارة فهرس التطبيقات محليًا.\nالإصدار: " + version.ifBlank { "غير معروف" } + "\nالنسخ الاحتياطية لا تحتوي على ملفات APK."),
             matchWrap())
         return scrollPage(content)
     }
