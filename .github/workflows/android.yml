@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: appindexbackup-${{ github.head_ref || github.ref }}
+  group: appindexbackup-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -96,7 +96,7 @@ jobs:
             sleep 7
             mkdir -p "$GITHUB_WORKSPACE/ui-smoke"
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/ui-smoke/home.png"
-            screen_size="$(adb shell wm size | sed -n 's/.*size: \\([0-9]*\\)x\\([0-9]*\\).*/\\1 \\2/p' | tail -n1)"
+            screen_size="$(adb shell wm size | sed -n 's/.*size: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n1)"
             screen_width="$(echo "$screen_size" | awk '{print $1}')"
             screen_height="$(echo "$screen_size" | awk '{print $2}')"
             nav_y=$((screen_height - 160))
