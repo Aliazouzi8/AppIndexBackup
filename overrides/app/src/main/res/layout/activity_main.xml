@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:layoutDirection="rtl"
-    android:background="#F3F6F5">
+    android:background="#0B1513">
 
     <LinearLayout
         android:id="@+id/topBar"
@@ -39,7 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="AppIndexBackup"
-                android:textColor="#172B29"
+                android:textColor="#E8F3EF"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="مركز إدارة وفهرسة التطبيقات"
-                android:textColor="#788783"
+                android:textColor="#8AA39D"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -58,7 +58,7 @@
             android:paddingHorizontal="10dp"
             android:paddingVertical="7dp"
             android:text="● يعمل محليًا"
-            android:textColor="#14665E"
+            android:textColor="#3EE6A8"
             android:textSize="10sp" />
     </LinearLayout>
 
@@ -75,7 +75,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:background="#FFFFFF"
+        android:background="#111E1C"
         android:elevation="8dp"
         android:paddingStart="5dp"
         android:paddingEnd="5dp"
