@@ -26,93 +26,33 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Locate and extract project archive
+      - name: Extract project and apply maintained source
         id: extract
         shell: bash
         run: |
           set -euo pipefail
-
-          archive=""
-          for candidate in \
-            ".github/workflows/AppIndexBackup-MVP.zip" \
-            "AppIndexBackup-MVP.zip"; do
-            if [[ -f "$candidate" ]]; then
-              archive="$candidate"
-              break
-            fi
-          done
-
-          if [[ -z "$archive" ]]; then
-            archive="$(find . -type f -name 'AppIndexBackup-MVP.zip' -not -path './.git/*' -print -quit)"
-          fi
-
-          if [[ -z "$archive" ]]; then
-            echo "::error::AppIndexBackup-MVP.zip was not found in the repository"
-            find . -maxdepth 5 -type f | sort | head -n 150
-            exit 1
-          fi
-
-          echo "Using archive: $archive"
+          archive=".github/workflows/AppIndexBackup-MVP.zip"
+          test -f "$archive"
           unzip -t "$archive"
-
-          archive_settings="$(unzip -Z1 "$archive" | grep -E '(^|/)settings\.gradle(\.kts)?$' | head -n 1 || true)"
-          if [[ -z "$archive_settings" ]]; then
-            echo "::error::The archive does not contain settings.gradle or settings.gradle.kts"
-            exit 1
-          fi
-
           mkdir -p extracted
           unzip -q "$archive" -d extracted
-
           settings_file="$(find extracted -type f -name 'settings.gradle.kts' -print -quit)"
           if [[ -z "$settings_file" ]]; then
             settings_file="$(find extracted -type f -name 'settings.gradle' -print -quit)"
           fi
           if [[ -z "$settings_file" ]]; then
-            echo "::error::The Gradle settings entry exists in the ZIP but was not extracted"
-            find extracted -maxdepth 8 -type f | sort | head -n 150
+            echo "::error::Gradle settings file is missing from the project archive"
             exit 1
           fi
-
           project_dir="$(dirname "$settings_file")"
-          if [[ ! -f "$project_dir/build.gradle.kts" && ! -f "$project_dir/build.gradle" ]]; then
-            echo "::error::The Gradle project root has no build.gradle(.kts): $project_dir"
-            exit 1
-          fi
-          if [[ ! -f "$project_dir/app/build.gradle.kts" && ! -f "$project_dir/app/build.gradle" ]]; then
-            echo "::error::The app module build.gradle(.kts) was not found under $project_dir/app"
-            exit 1
-          fi
-
-          # Minimal fix for EditText's Java setter in the extracted Kotlin source.
-          main_activity="$project_dir/app/src/main/java/com/appindex/backup/MainActivity.kt"
-          if [[ -f "$main_activity" ]] && grep -qE '^[[:space:]]*singleLine = true
-          echo "Found Android Gradle project at: $project_dir"
-
-      - name: Build debug APK
-        working-directory: ${{ steps.extract.outputs.project_dir }}
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AppIndexBackup-debug-apk
-          path: ${{ steps.extract.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
- "$main_activity"; then
-            sed -i -E 's/^([[:space:]]*)singleLine = true$/\1setSingleLine(true)/' "$main_activity"
-            echo "Applied EditText single-line setter correction"
-          fi
-
-          # Overlay maintained Kotlin source files over the archive snapshot.
+          test -f "$project_dir/build.gradle.kts" -o -f "$project_dir/build.gradle"
+          test -f "$project_dir/app/build.gradle.kts" -o -f "$project_dir/app/build.gradle"
           overlay_root="$GITHUB_WORKSPACE/overrides"
-          if [[ -d "$overlay_root" ]]; then
-            cp -a "$overlay_root/." "$project_dir/"
-            echo "Applied maintained source overrides"
-          fi
-
+          test -d "$overlay_root"
+          cp -a "$overlay_root/." "$project_dir/"
+          echo "Applied maintained source overrides from repository."
           echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
-          echo "Found Android Gradle project at: $project_dir"
+          echo "Project root: $project_dir"
 
       - name: Build debug APK
         working-directory: ${{ steps.extract.outputs.project_dir }}
