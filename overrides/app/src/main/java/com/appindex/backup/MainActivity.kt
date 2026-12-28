@@ -651,40 +651,143 @@ class MainActivity : Activity() {
 
     private fun buildAnalyzePage(): View {
         val content = pageColumn()
-        content.addView(heading("تحليل رابط التطبيق", "استخرج نطاق الموقع ومعلومات المصدر من الرابط."), matchWrap())
-        content.addView(panel("تنبيه", "التعرف على النطاق لا يثبت سلامة التطبيق أو موثوقية ملفه. لا تفتح روابط غير موثوقة."),
+        content.addView(heading("تحديد مصدر التطبيق", "ضع رابط صفحة التطبيق أو رابط التحميل لمعرفة المتجر أو الموقع."), matchWrap())
+        content.addView(panel("حلّل رابط التطبيق", "يدعم التعرف على المتاجر والمواقع المعروفة. التحليل يقرأ النطاق فقط ولا يفتح الرابط أو يثبت التطبيق."),
             LinearMatchWrap().apply { bottomMargin = dp(12) })
-        val input = EditText(this).apply {
-            hint = "https://example.com/app"
-            textSize = 13f
+        val url = EditText(this).apply {
+            hint = "https://play.google.com/store/apps/details?id=..."
+            textSize = 12.5f
             setSingleLine(true)
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             setPadding(dp(13), dp(12), dp(13), dp(12))
             background = rounded(Color.WHITE, dp(14))
+            setText(intent?.takeIf { it.action == Intent.ACTION_SEND }?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty())
         }
-        content.addView(input, LinearMatchWrap().apply { bottomMargin = dp(9) })
-        val output = textView("أدخل الرابط ثم اضغط تحليل.", 12f, COLOR_MUTED)
-        output.setPadding(dp(12), dp(12), dp(12), dp(12))
-        output.background = rounded(Color.WHITE, dp(15))
-        val button = actionButton("تحليل الرابط", COLOR_PRIMARY, Color.WHITE) {
-            val parsed = runCatching { java.net.URI(input.text.toString().trim()) }.getOrNull()
-            val host = parsed?.host?.lowercase(Locale.ROOT)
-            if (host.isNullOrBlank() || parsed.scheme !in listOf("http", "https")) {
-                output.text = "الرابط غير صالح. استخدم رابط HTTP أو HTTPS كاملًا."
-            } else {
-                val known = when {
-                    host == "play.google.com" -> "Google Play"
-                    host == "f-droid.org" || host.endsWith(".f-droid.org") -> "F-Droid"
-                    host == "github.com" || host.endsWith(".github.com") -> "GitHub"
-                    else -> "مصدر غير معروف"
+        val label = EditText(this).apply {
+            hint = "اسم التطبيق (اختياري)"
+            textSize = 12.5f
+            setSingleLine(true)
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            background = rounded(Color.WHITE, dp(14))
+        }
+        content.addView(textView("رابط التطبيق", 11f, COLOR_TEXT, true), LinearMatchWrap().apply { bottomMargin = dp(5) })
+        content.addView(url, LinearMatchWrap().apply { bottomMargin = dp(9) })
+        content.addView(textView("اسم التطبيق (اختياري)", 11f, COLOR_TEXT, true), LinearMatchWrap().apply { bottomMargin = dp(5) })
+        content.addView(label, LinearMatchWrap().apply { bottomMargin = dp(8) })
+        val paste = actionButton("لصق الرابط من الحافظة", COLOR_SOFT, COLOR_PRIMARY) {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+            val value = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+            if (value.isBlank()) toast("الحافظة لا تحتوي على نص")
+            else url.setText(value.trim())
+        }
+        content.addView(paste, LinearMatchWrap().apply { bottomMargin = dp(8) })
+        val resultPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = rounded(Color.WHITE, dp(18))
+        }
+        val result = textView("الصق رابطًا ثم اضغط تحليل لتحديد المصدر.", 11.5f, COLOR_MUTED)
+        result.setLineSpacing(dp(3).toFloat(), 1f)
+        resultPanel.addView(result, matchWrap())
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        resultPanel.addView(actions, LinearMatchWrap().apply { topMargin = dp(10) })
+        val analyze = actionButton("تحليل الرابط وتحديد المصدر", COLOR_PRIMARY, Color.WHITE) {
+            val analysis = analyzeAppLink(url.text.toString(), readSourceEntries())
+            if (analysis == null) {
+                result.text = "الرابط غير صالح. استخدم رابط HTTP أو HTTPS كاملًا يحتوي على نطاق صحيح."
+                actions.removeAllViews()
+                return@actionButton
+            }
+            val appName = label.text.toString().trim()
+            result.text = buildString {
+                append(if (analysis.isKnown) "المصدر المعروف: " + analysis.sourceName else "مصدر غير معروف")
+                append("\nالنطاق: ").append(analysis.host)
+                append("\nنوع المصدر: ").append(analysis.sourceType)
+                append("\nمعرّف التطبيق: ").append(analysis.packageName.ifBlank { "غير متاح في الرابط" })
+                if (analysis.repository.isNotBlank()) append("\nمستودع GitHub: ").append(analysis.repository)
+                if (appName.isNotBlank()) append("\nاسم التطبيق: ").append(appName)
+                if (analysis.isShort) append("\n\nهذا رابط مختصر؛ لم يتم تتبع وجهته النهائية.")
+                append("\n\nتنبيه: تحديد النطاق لا يتحقق من سلامة الملف أو موثوقية التطبيق.")
+            }
+            actions.removeAllViews()
+            val copy = actionButton("نسخ النتيجة", COLOR_SOFT, COLOR_PRIMARY) {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("تحليل مصدر التطبيق", result.text))
+                toast("تم نسخ النتيجة")
+            }
+            actions.addView(copy, LinearMatchWrap().apply { bottomMargin = dp(7) })
+            val next = if (analysis.isKnown) {
+                actionButton("ربط النتيجة بتطبيق", COLOR_PRIMARY, Color.WHITE) {
+                    associateSourceWithApp(analysis.sourceName ?: analysis.host)
                 }
-                output.text = "النطاق: $host\nالمصدر: $known\n\nهذا تحليل للنطاق فقط، وليس فحصًا أمنيًا للرابط أو التطبيق."
+            } else {
+                actionButton("تسجيل هذا المصدر", COLOR_SOFT, COLOR_PRIMARY) {
+                    showAddSourceDialog(detected = analysis)
+                }
+            }
+            actions.addView(next, matchWrap())
+        }
+        content.addView(analyze, LinearMatchWrap().apply { topMargin = dp(10); bottomMargin = dp(10) })
+        content.addView(resultPanel, matchWrap())
+        content.addView(panel("كيف يتم تحديد المصدر؟", "يقرأ التطبيق اسم النطاق ويقارنه بقائمة المصادر المحفوظة. لا يقوم بتنزيل التطبيق أو تثبيته ولا يفتح الرابط تلقائيًا."),
+            LinearMatchWrap().apply { topMargin = dp(12) })
+        return scrollPage(content)
+    }
+
+    private fun analyzeAppLink(raw: String, sources: List<SourceEntry>): LinkAnalysis? {
+        val parsed = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return null
+        val scheme = parsed.scheme?.lowercase(Locale.ROOT)
+        val host = parsed.host?.lowercase(Locale.ROOT)?.removePrefix("www.") ?: return null
+        if (scheme !in listOf("http", "https") || host.isBlank()) return null
+        val source = sources.firstOrNull { entry ->
+            if (!entry.enabled) false else {
+                val sourceHost = Uri.parse(entry.url).host?.lowercase(Locale.ROOT)?.removePrefix("www.").orEmpty()
+                sourceHost.isNotBlank() && (host == sourceHost || host.endsWith(".$sourceHost"))
             }
         }
-        content.addView(button, LinearMatchWrap().apply { bottomMargin = dp(10) })
-        content.addView(output, matchWrap())
-        return scrollPage(content)
+        val officialHosts = listOf(
+            "mozilla.org", "videolan.org", "telegram.org", "signal.org",
+            "whatsapp.com", "adguard.com", "termux.dev"
+        )
+        val official = officialHosts.firstOrNull { host == it || host.endsWith(".$it") }
+        val sourceName = source?.name ?: official?.let {
+            when (it) {
+                "mozilla.org" -> "موقع Mozilla الرسمي"
+                "videolan.org" -> "موقع VideoLAN الرسمي"
+                "telegram.org" -> "موقع Telegram الرسمي"
+                "signal.org" -> "موقع Signal الرسمي"
+                "whatsapp.com" -> "موقع WhatsApp الرسمي"
+                "adguard.com" -> "موقع AdGuard الرسمي"
+                else -> "موقع Termux الرسمي"
+            }
+        }
+        val sourceType = source?.type ?: if (official != null) "موقع المطور الرسمي" else "مصدر غير معروف"
+        var packageName = parsed.getQueryParameter("id").orEmpty()
+        if (packageName.isBlank() && host == "f-droid.org") {
+            val parts = parsed.pathSegments
+            val index = parts.indexOf("packages")
+            if (index >= 0 && index + 1 < parts.size) packageName = parts[index + 1]
+        }
+        if (packageName.isBlank() && host.endsWith("apkpure.com")) {
+            packageName = parsed.pathSegments.lastOrNull().orEmpty()
+        }
+        var repository = ""
+        if (host == "github.com") {
+            val parts = parsed.pathSegments
+            if (parts.size >= 2) repository = parts[0] + "/" + parts[1].removeSuffix(".git")
+        }
+        val shortHosts = setOf("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "shorturl.at")
+        return LinkAnalysis(
+            url = parsed.toString(),
+            host = host,
+            sourceName = sourceName,
+            sourceType = sourceType,
+            packageName = packageName,
+            repository = repository,
+            isKnown = sourceName != null,
+            isShort = host in shortHosts
+        )
     }
 
     private fun buildSettingsPage(): View {
